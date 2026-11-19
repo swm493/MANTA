@@ -52,6 +52,7 @@ public final class MainActivity extends Activity {
         title.setTextSize(24);
         title.setAccessibilityHeading(true);
         addText(content, getString(R.string.instructions));
+        addText(content, getString(R.string.microphone_info));
 
         SensorManager sensors = getSystemService(SensorManager.class);
         addText(content, getString(R.string.sensors, sensors.getSensorList(Sensor.TYPE_ALL).size()));
@@ -97,6 +98,9 @@ public final class MainActivity extends Activity {
             return;
         }
         ArrayList<String> permissions = new ArrayList<>();
+        if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) {
+            addPermission(permissions, Manifest.permission.RECORD_AUDIO);
+        }
         if (Build.VERSION.SDK_INT >= 33) {
             addPermission(permissions, Manifest.permission.POST_NOTIFICATIONS);
         }

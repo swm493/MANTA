@@ -1,5 +1,6 @@
 package dev.manta.collector;
 
+import android.Manifest;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -7,6 +8,8 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ServiceInfo;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -14,6 +17,7 @@ import android.hardware.SensorManager;
 import android.hardware.TriggerEvent;
 import android.hardware.TriggerEventListener;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -40,6 +44,8 @@ public final class RecordingService extends Service implements SensorEventListen
     private static final String CHANNEL = "recording";
     private static final long SESSION_MS = 5 * 60 * 1000;
     private static final int SAMPLE_PERIOD_US = 20_000;
+    private static final String MICROPHONE_COLUMNS =
+            "0,,manta.audio.rms_dbfs,Microphone RMS (dBFS)";
     private static final DateTimeFormatter FILE_TIME =
             DateTimeFormatter.ofPattern("uuuuMMdd_HHmmss_SSS", Locale.ROOT).withZone(ZoneOffset.UTC);
 
@@ -50,6 +56,8 @@ public final class RecordingService extends Service implements SensorEventListen
     private SensorManager sensors;
     private PowerManager power;
     private PowerManager.WakeLock wakeLock;
+    private MicrophoneSampler microphone;
+    private int microphoneStatus = R.string.mic_unavailable;
     private BufferedWriter csv;
     private String filename;
     private String measurementName;
@@ -140,7 +148,7 @@ public final class RecordingService extends Service implements SensorEventListen
         }
 
         try {
-            startForeground(1, notification());
+            startRecordingForeground();
             String name = intent.getStringExtra(MEASUREMENT_NAME);
             if (name == null || name.trim().isEmpty() || name.length() > 80) {
                 fail(R.string.name_required, null);
@@ -180,7 +188,8 @@ public final class RecordingService extends Service implements SensorEventListen
             for (Sensor sensor : sensors.getDynamicSensorList(Sensor.TYPE_ALL)) {
                 registerSensor(sensor);
             }
-            if (activeSensors.isEmpty()) {
+            startMicrophone();
+            if (activeSensors.isEmpty() && microphone == null) {
                 fail(R.string.no_active_sensors, null);
                 return;
             }
@@ -193,6 +202,66 @@ public final class RecordingService extends Service implements SensorEventListen
         } catch (IOException | RuntimeException failure) {
             fail(R.string.start_error, failure);
         }
+    }
+
+    private void startRecordingForeground() {
+        int sensorType = Build.VERSION.SDK_INT >= 34
+                ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0;
+        Notification notification = notification();
+        if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                try {
+                    startForeground(1, notification, sensorType | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+                    microphoneStatus = R.string.mic_waiting;
+                    return;
+                } catch (SecurityException unavailable) {
+                    Log.w("MANTA", "Foreground microphone access unavailable", unavailable);
+                }
+            } else {
+                microphoneStatus = R.string.mic_permission_denied;
+            }
+        }
+        startForeground(1, notification, sensorType);
+    }
+
+    private void startMicrophone() {
+        if (microphoneStatus != R.string.mic_waiting) {
+            String event = microphoneStatus == R.string.mic_permission_denied
+                    ? "permission_denied" : "unavailable";
+            recordStatus(event, MICROPHONE_COLUMNS);
+            return;
+        }
+        microphone = new MicrophoneSampler(handler, new MicrophoneSampler.Listener() {
+            @Override
+            public void onStatus(String event) {
+                if (!recording) {
+                    return;
+                }
+                microphoneStatus = switch (event) {
+                    case "registered" -> R.string.mic_recording;
+                    case "permission_denied" -> R.string.mic_permission_denied;
+                    case "silenced" -> R.string.mic_silenced;
+                    default -> R.string.mic_unavailable;
+                };
+                recordStatus(event, MICROPHONE_COLUMNS);
+                if (recording) {
+                    publishRecording();
+                }
+            }
+
+            @Override
+            public void onLevel(long timestampNs, double dbfs) {
+                if (!recording) {
+                    return;
+                }
+                try {
+                    writeRow(timestampNs, "sample", MICROPHONE_COLUMNS, "", Double.toString(dbfs));
+                } catch (IOException failure) {
+                    fail(R.string.write_error, failure);
+                }
+            }
+        });
+        microphone.start();
     }
 
     private Notification notification() {
@@ -333,7 +402,8 @@ public final class RecordingService extends Service implements SensorEventListen
     }
 
     private void publishRecording() {
-        publish(getString(R.string.recording, activeSensors.size(), sensorColumns.size(), filename));
+        publish(getString(R.string.recording, activeSensors.size(), sensorColumns.size(),
+                getString(microphoneStatus), filename));
     }
 
     private void fail(int message, Exception failure) {
@@ -366,6 +436,9 @@ public final class RecordingService extends Service implements SensorEventListen
         long stoppedNs = SystemClock.elapsedRealtimeNanos();
         long durationNs = stoppedNs - startedNs;
         recording = false;
+        if (microphone != null) {
+            microphone.stop();
+        }
         handler.removeCallbacksAndMessages(null);
         if (sensors != null) {
             if (watchingDynamicSensors) {
