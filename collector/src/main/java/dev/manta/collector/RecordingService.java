@@ -46,6 +46,8 @@ public final class RecordingService extends Service implements SensorEventListen
     private static final int SAMPLE_PERIOD_US = 20_000;
     private static final String MICROPHONE_COLUMNS =
             "0,,manta.audio.rms_dbfs,Microphone RMS (dBFS)";
+    private static final String MICROPHONE_BAND_COLUMNS =
+            "-1,,manta.audio.band_energy,Microphone Band Energy";
     private static final DateTimeFormatter FILE_TIME =
             DateTimeFormatter.ofPattern("uuuuMMdd_HHmmss_SSS", Locale.ROOT).withZone(ZoneOffset.UTC);
 
@@ -228,7 +230,7 @@ public final class RecordingService extends Service implements SensorEventListen
         if (microphoneStatus != R.string.mic_waiting) {
             String event = microphoneStatus == R.string.mic_permission_denied
                     ? "permission_denied" : "unavailable";
-            recordStatus(event, MICROPHONE_COLUMNS);
+            recordMicrophoneStatus(event);
             return;
         }
         microphone = new MicrophoneSampler(handler, new MicrophoneSampler.Listener() {
@@ -243,25 +245,35 @@ public final class RecordingService extends Service implements SensorEventListen
                     case "silenced" -> R.string.mic_silenced;
                     default -> R.string.mic_unavailable;
                 };
-                recordStatus(event, MICROPHONE_COLUMNS);
+                recordMicrophoneStatus(event);
                 if (recording) {
                     publishRecording();
                 }
             }
 
             @Override
-            public void onLevel(long timestampNs, double dbfs) {
+            public void onLevel(long timestampNs, double dbfs, AudioSpectrum.Bands bands) {
                 if (!recording) {
                     return;
                 }
                 try {
                     writeRow(timestampNs, "sample", MICROPHONE_COLUMNS, "", Double.toString(dbfs));
+                    String values = bands.lowDbfs() + " " + bands.midDbfs() + " " + bands.highDbfs()
+                            + " " + bands.highFraction();
+                    writeRow(timestampNs, "sample", MICROPHONE_BAND_COLUMNS, "", values);
                 } catch (IOException failure) {
                     fail(R.string.write_error, failure);
                 }
             }
         });
         microphone.start();
+    }
+
+    private void recordMicrophoneStatus(String event) {
+        recordStatus(event, MICROPHONE_COLUMNS);
+        if (recording) {
+            recordStatus(event, MICROPHONE_BAND_COLUMNS);
+        }
     }
 
     private Notification notification() {

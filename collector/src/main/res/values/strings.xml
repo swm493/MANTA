@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">MANTA 센서 수집기</string>
     <string name="instructions">측정 이름을 입력하고 10초 넘게 측정하세요. 처음과 끝 5초씩은 CSV에서 제외됩니다. 화면을 꺼도 기록하며, 5분 후 자동 종료합니다.</string>
-    <string name="microphone_info">마이크 권한을 허용하면 초당 한 번 소리 크기를 기록합니다. 원본 음성은 저장하지 않습니다.</string>
+    <string name="microphone_info">마이크 권한을 허용하면 1초마다 소리 크기와 대역별 에너지를 기록합니다. 원본 음성은 저장하지 않습니다.</string>
     <string name="measurement_name">측정 이름</string>
     <string name="measurement_example">예: 타이트한 바지 주머니에서 걷기</string>
     <string name="name_required">측정 이름을 입력하세요.</string>

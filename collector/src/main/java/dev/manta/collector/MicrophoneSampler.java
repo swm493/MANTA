@@ -9,14 +9,12 @@ import android.os.Handler;
 import android.os.SystemClock;
 import android.util.Log;
 
-final class MicrophoneSampler {
-    private static final int SAMPLE_RATE = 16_000;
-    private static final double FULL_SCALE = 32768.0;
-    private static final double NOISE_FLOOR_DBFS = -96.0;
+import static dev.manta.collector.AudioSpectrum.SAMPLE_RATE;
 
+final class MicrophoneSampler {
     interface Listener {
         void onStatus(String status);
-        void onLevel(long timestampNs, double dbfs);
+        void onLevel(long timestampNs, double dbfs, AudioSpectrum.Bands bands);
     }
 
     private final Handler callbackHandler;
@@ -71,6 +69,7 @@ final class MicrophoneSampler {
             report("registered");
 
             short[] samples = new short[SAMPLE_RATE];
+            AudioSpectrum spectrum = new AudioSpectrum();
             int offset = 0;
             boolean wasSilenced = false;
             while (!stopped) {
@@ -95,7 +94,8 @@ final class MicrophoneSampler {
                     if (!silenced) {
                         long timestamp = SystemClock.elapsedRealtimeNanos();
                         double dbfs = rmsDbfs(samples);
-                        post(() -> listener.onLevel(timestamp, dbfs));
+                        AudioSpectrum.Bands bands = spectrum.analyze(samples);
+                        post(() -> listener.onLevel(timestamp, dbfs, bands));
                     }
                     offset = 0;
                 }
@@ -133,7 +133,7 @@ final class MicrophoneSampler {
         for (short sample : samples) {
             squares += sample * sample;
         }
-        double power = squares / (samples.length * FULL_SCALE * FULL_SCALE);
-        return Math.max(NOISE_FLOOR_DBFS, 10 * Math.log10(power));
+        double fullScale = AudioSpectrum.FULL_SCALE;
+        return AudioSpectrum.dbfs(squares / (samples.length * fullScale * fullScale));
     }
 }
