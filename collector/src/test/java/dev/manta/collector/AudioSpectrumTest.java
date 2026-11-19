@@ -26,17 +26,17 @@ public final class AudioSpectrumTest {
         assertTrue(high.lowDbfs() < -70);
         assertTrue(high.midDbfs() < -70);
         assertEquals(-15.0515, high.highDbfs(), 0.01);
-        assertEquals(1.0, high.highFraction(), 0.001);
     }
 
     @Test
-    public void highFractionUsesLinearPowerAndSilenceResetsTheBuffers() {
+    public void separatesMixedTonesAndResetsTheBuffersForSilence() {
         AudioSpectrum spectrum = new AudioSpectrum();
 
         AudioSpectrum.Bands mixed = spectrum.analyze(tones(250, 4_000));
-        assertEquals(0.5, mixed.highFraction(), 0.001);
-        assertEquals(mixed.lowDbfs(), mixed.highDbfs(), 0.01);
-        assertEquals(new AudioSpectrum.Bands(-96, -96, -96, 0),
+        assertEquals(-15.0515, mixed.lowDbfs(), 0.01);
+        assertTrue(mixed.midDbfs() < -70);
+        assertEquals(-15.0515, mixed.highDbfs(), 0.01);
+        assertEquals(new AudioSpectrum.Bands(-96, -96, -96),
                 spectrum.analyze(tones()));
     }
 
@@ -45,7 +45,7 @@ public final class AudioSpectrumTest {
         short[] samples = new short[AudioSpectrum.SAMPLE_RATE];
         Arrays.fill(samples, (short) 2_000);
 
-        assertEquals(new AudioSpectrum.Bands(-96, -96, -96, 0),
+        assertEquals(new AudioSpectrum.Bands(-96, -96, -96),
                 new AudioSpectrum().analyze(samples));
     }
 

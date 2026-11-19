@@ -10,7 +10,7 @@ final class AudioSpectrum {
     private static final int HIGH_START = 2_000 * FFT_SIZE / SAMPLE_RATE;
     private static final int NYQUIST = FFT_SIZE / 2;
 
-    record Bands(double lowDbfs, double midDbfs, double highDbfs, double highFraction) {}
+    record Bands(double lowDbfs, double midDbfs, double highDbfs) {}
 
     private final double[] window = new double[SAMPLE_RATE];
     private final double[] cosine = new double[NYQUIST];
@@ -50,8 +50,7 @@ final class AudioSpectrum {
         double low = bandPower(1, MID_START);
         double mid = bandPower(MID_START, HIGH_START);
         double high = bandPower(HIGH_START, NYQUIST + 1);
-        double total = low + mid + high;
-        return new Bands(dbfs(low), dbfs(mid), dbfs(high), total > 0 ? high / total : 0);
+        return new Bands(dbfs(low), dbfs(mid), dbfs(high));
     }
 
     static double dbfs(double relativePower) {

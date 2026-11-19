@@ -258,8 +258,7 @@ public final class RecordingService extends Service implements SensorEventListen
                 }
                 try {
                     writeRow(timestampNs, "sample", MICROPHONE_COLUMNS, "", Double.toString(dbfs));
-                    String values = bands.lowDbfs() + " " + bands.midDbfs() + " " + bands.highDbfs()
-                            + " " + bands.highFraction();
+                    String values = bands.lowDbfs() + " " + bands.midDbfs() + " " + bands.highDbfs();
                     writeRow(timestampNs, "sample", MICROPHONE_BAND_COLUMNS, "", values);
                 } catch (IOException failure) {
                     fail(R.string.write_error, failure);
