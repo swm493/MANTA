@@ -1,0 +1,171 @@
+package dev.manta.collector;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.hardware.Sensor;
+import android.hardware.SensorManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.view.View;
+import android.view.WindowInsets;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+
+public final class MainActivity extends Activity {
+    private static final int SENSOR_PERMISSIONS = 1;
+    private static final String HEART_RATE_PERMISSION = "android.permission.health.READ_HEART_RATE";
+    private EditText name;
+    private Button start;
+    private Button stop;
+    private TextView status;
+
+    private final Runnable statusListener = this::refreshStatus;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setOnApplyWindowInsetsListener((view, insets) -> {
+            var bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            int keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom;
+            view.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, keyboard));
+            return insets;
+        });
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int padding = Math.round(20 * getResources().getDisplayMetrics().density);
+        content.setPadding(padding, padding, padding, padding);
+        scroll.addView(content);
+        setContentView(scroll);
+
+        TextView title = addText(content, getString(R.string.app_name));
+        title.setTextSize(24);
+        title.setAccessibilityHeading(true);
+        addText(content, getString(R.string.instructions));
+
+        SensorManager sensors = getSystemService(SensorManager.class);
+        addText(content, getString(R.string.sensors, sensors.getSensorList(Sensor.TYPE_ALL).size()));
+
+        TextView nameLabel = addText(content, getString(R.string.measurement_name));
+        nameLabel.setLabelFor(R.id.measurement_name);
+        name = new EditText(this);
+        name.setId(R.id.measurement_name);
+        name.setHint(R.string.measurement_example);
+        name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        name.setSingleLine(true);
+        name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(80)});
+        content.addView(name);
+
+        start = new Button(this);
+        start.setText(R.string.start);
+        start.setOnClickListener(view -> startRecording());
+        content.addView(start);
+        stop = new Button(this);
+        stop.setText(R.string.stop);
+        stop.setOnClickListener(view -> stopService(new Intent(this, RecordingService.class)));
+        content.addView(stop);
+        status = addText(content, "");
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        RecordingService.statusListeners.add(statusListener);
+        refreshStatus();
+    }
+
+    @Override
+    protected void onStop() {
+        RecordingService.statusListeners.remove(statusListener);
+        super.onStop();
+    }
+
+    private void startRecording() {
+        if (name.getText().toString().trim().isEmpty()) {
+            name.setError(getString(R.string.name_required));
+            return;
+        }
+        ArrayList<String> permissions = new ArrayList<>();
+        if (Build.VERSION.SDK_INT >= 33) {
+            addPermission(permissions, Manifest.permission.POST_NOTIFICATIONS);
+        }
+        SensorManager sensors = getSystemService(SensorManager.class);
+        if (hasSensor(sensors, Sensor.TYPE_STEP_COUNTER) || hasSensor(sensors, Sensor.TYPE_STEP_DETECTOR)) {
+            addPermission(permissions, Manifest.permission.ACTIVITY_RECOGNITION);
+        }
+        if (hasSensor(sensors, Sensor.TYPE_HEART_RATE) || hasSensor(sensors, Sensor.TYPE_HEART_BEAT)) {
+            addPermission(permissions, Build.VERSION.SDK_INT >= 36
+                    ? HEART_RATE_PERMISSION : Manifest.permission.BODY_SENSORS);
+        }
+        if (!permissions.isEmpty()) {
+            requestPermissions(permissions.toArray(new String[0]), SENSOR_PERMISSIONS);
+            return;
+        }
+        launchRecording();
+    }
+
+    private void addPermission(ArrayList<String> permissions, String permission) {
+        var preferences = getPreferences(MODE_PRIVATE);
+        if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED
+                && !preferences.getBoolean(permission, false)) {
+            permissions.add(permission);
+            preferences.edit().putBoolean(permission, true).apply();
+        }
+    }
+
+    private boolean hasSensor(SensorManager sensors, int type) {
+        return !sensors.getSensorList(type).isEmpty() || !sensors.getDynamicSensorList(type).isEmpty();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == SENSOR_PERMISSIONS && results.length > 0) {
+            launchRecording();
+        }
+    }
+
+    private void launchRecording() {
+        Intent intent = new Intent(this, RecordingService.class);
+        intent.putExtra(RecordingService.MEASUREMENT_NAME, name.getText().toString().trim());
+        name.setEnabled(false);
+        start.setEnabled(false);
+        status.setText(R.string.starting);
+        try {
+            startForegroundService(intent);
+        } catch (IllegalStateException | SecurityException error) {
+            start.setEnabled(true);
+            name.setEnabled(true);
+            status.setText(R.string.start_error);
+        }
+    }
+
+    private void refreshStatus() {
+        boolean recording = RecordingService.recording;
+        start.setEnabled(!recording);
+        stop.setEnabled(recording);
+        name.setEnabled(!recording);
+        status.setText(RecordingService.status == null
+                ? getString(R.string.ready) : RecordingService.status);
+    }
+
+    private TextView addText(LinearLayout content, String text) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextSize(16);
+        content.addView(view);
+        return view;
+    }
+
+}
