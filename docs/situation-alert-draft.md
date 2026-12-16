@@ -20,12 +20,12 @@ flowchart TD
   sense --> manual{"수동 방식을 골랐음?"}
   manual -- 예 --> fixed[고른 방식대로]
   manual -- 아니오 --> situation{"추정한 상황은?"}
-  situation -- 폰을 보는 중 --> looking["배너<br/>(배너 + 진동 약)"]
-  situation -- 몸에 지님 --> body["진동 중<br/>(진동 강 + 소리 작게)"]
-  situation -- 몸에서 떨어짐 --> away["화면 켜기 + 소리 작게<br/>(화면 켜기 + 진동 중 + 소리 크게)"]
+  situation -- 폰을 보는 중 --> looking["배너<br/>(배너 + 약한 진동)"]
+  situation -- 몸에 지님 --> body["중간 진동<br/>(강한 진동 + 작은 소리)"]
+  situation -- 몸에서 떨어짐 --> away["화면 켜기 + 작은 소리<br/>(화면 켜기 + 중간 진동<br/>+ 큰 소리)"]
   situation -- 불확실 --> fallback["사용자 설정<br/>(기본값: 진동)"]
-  looking & body & away & fallback --> meeting{"캘린더 일정 중?"}
-  meeting -- 예 --> reduce[소리 없음, 진동은 최대 약]
+  looking & body & away & fallback --> meeting{"캘린더 설정이 켜져 있고<br/>일정 중?"}
+  meeting -- 예 --> reduce["소리 없음,<br/>진동은 약하게까지만"]
   meeting -- 아니오 --> phone
   reduce --> phone["폰의 무음, 진동,<br/>방해 금지 모드 적용"]
   fixed --> phone
@@ -36,7 +36,7 @@ flowchart TD
 
 사용자가 알림을 **볼 수 있는지, 느낄 수 있는지, 들어야 하는지**로 상황을 3가지로 묶는다. 한 상황에 여러 방식이 쓰이고, 한 방식이 여러 상황에 쓰인다.
 
-각 칸은 **일반 (중요)** 세기다. "-"는 쓰지 않음을 뜻한다. 중요 알림은 전화, 알람, 사용자가 지정한 연락처다.
+각 칸은 **일반 (중요)** 세기다. "-"는 쓰지 않음을 뜻한다. 중요 알림은 알람과, 폰 설정에서 "우선순위"로 지정한 대화다. 통화는 MANTA가 처리하지 않는다.
 
 | 묶음 | 구체적 상황 | 화면 | 진동 | 소리 |
 |---|---|---|---|---|
