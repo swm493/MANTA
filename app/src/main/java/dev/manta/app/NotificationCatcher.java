@@ -78,9 +78,8 @@ public final class NotificationCatcher extends NotificationListenerService {
                 || !ranking.matchesInterruptionFilter()) {
             return false;
         }
-        // KakaoTalk posts messages on a silent channel when its own sound is off, so messages count from LOW.
-        return ranking.getImportance() >= (Notification.CATEGORY_MESSAGE.equals(notification.category)
-                ? NotificationManager.IMPORTANCE_LOW : NotificationManager.IMPORTANCE_DEFAULT);
+        // Quiet posts stay quiet. KakaoTalk uses a LOW channel for messages that show no banner.
+        return ranking.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT;
     }
 
     private void deliver(String source) {
