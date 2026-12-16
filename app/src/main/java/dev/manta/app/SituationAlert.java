@@ -1,6 +1,8 @@
 package dev.manta.app;
 
 import android.Manifest;
+import android.app.KeyguardManager;
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.ContentUris;
 import android.content.Context;
@@ -17,6 +19,7 @@ import android.media.AudioManager;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.PowerManager;
 import android.os.SystemClock;
@@ -29,7 +32,6 @@ import android.provider.Settings;
 import android.util.Log;
 
 import dev.manta.app.AlertPolicy.Alert;
-import dev.manta.app.AlertPolicy.Mode;
 import dev.manta.app.AlertPolicy.Situation;
 import dev.manta.app.AlertPolicy.Visual;
 
@@ -37,6 +39,10 @@ import dev.manta.app.AlertPolicy.Visual;
 final class SituationAlert implements SensorEventListener {
     // Allows time for the vibration and sound to finish.
     static final long OUTPUT_MS = 4_000;
+    /** How soon to call deliver() again after it returns null. */
+    static final long RETRY_MS = 500;
+    // Without a limit, a missing sensor or constant shaking would lose the notification.
+    private static final long MAX_EXTRA_SENSING_MS = 30_000;
     private static final int SAMPLE_PERIOD_US = 20_000;
     // NotificationCatcher mutes everything played for USAGE_NOTIFICATION, including this app.
     private static final AudioAttributes ALERT_AUDIO = new AudioAttributes.Builder()
@@ -51,8 +57,10 @@ final class SituationAlert implements SensorEventListener {
     private final SensorManager sensors;
     private final PowerManager power;
     private final PowerManager.WakeLock wakeLock;
-    private SituationEstimator estimator;
+    private SituationEstimator estimator = new SituationEstimator();
     private Ringtone ringtone;
+    /** When to alert even if the situation is still uncertain, in elapsed real time. */
+    private long deadline;
 
     SituationAlert(Context context, Handler handler) {
         this.context = context;
@@ -63,9 +71,19 @@ final class SituationAlert implements SensorEventListener {
         wakeLock.setReferenceCounted(false);
     }
 
+    /** Whether the alert depends on motion. If not, the caller can call deliver() without start(). */
+    boolean needsSensing() {
+        return !phoneInUse();
+    }
+
+    private boolean phoneInUse() {
+        return power.isInteractive() && !context.getSystemService(KeyguardManager.class).isKeyguardLocked();
+    }
+
     /** Starts sensing. The caller calls deliver() after sensingMs. */
     void start(long sensingMs) {
-        wakeLock.acquire(sensingMs + OUTPUT_MS + 5_000);
+        wakeLock.acquire(sensingMs + 5_000);
+        deadline = SystemClock.elapsedRealtime() + sensingMs + MAX_EXTRA_SENSING_MS;
         estimator = new SituationEstimator();
         register(Sensor.TYPE_LINEAR_ACCELERATION);
         register(Sensor.TYPE_GYROSCOPE);
@@ -93,37 +111,83 @@ final class SituationAlert implements SensorEventListener {
     public void onAccuracyChanged(Sensor sensor, int accuracy) {
     }
 
-    /** Stops sensing, then vibrates, plays a sound or wakes the screen. Banners are left to the caller. */
-    Result deliver() {
-        sensors.unregisterListener(this);
+    /**
+     * Stops sensing, then vibrates, plays a sound or wakes the screen, using only the given AlertPolicy methods.
+     * Banners are left to the caller. While the situation is uncertain, keeps sensing and returns null instead.
+     */
+    Result deliver(int methods) {
         SharedPreferences settings = context.getSharedPreferences(AlertService.SETTINGS, Context.MODE_PRIVATE);
-        Mode mode = Mode.valueOf(settings.getString(AlertService.MODE, Mode.AUTO.name()));
-        Mode fallback = Mode.valueOf(settings.getString(AlertService.FALLBACK, Mode.VIBRATE.name()));
-        Situation situation = estimator.estimate(SystemClock.elapsedRealtimeNanos(), power.isInteractive());
+        // Checking use again here avoids alerting someone who has just unlocked the phone.
+        boolean inUse = phoneInUse();
+        Situation situation = inUse ? Situation.LOOKING : estimator.estimate(SystemClock.elapsedRealtimeNanos());
+        if (situation == Situation.UNCERTAIN && SystemClock.elapsedRealtime() < deadline) {
+            wakeLock.acquire(RETRY_MS + 5_000);
+            return null;
+        }
+        deadline = 0;
+        sensors.unregisterListener(this);
         boolean meeting = settings.getBoolean(AlertService.CALENDAR, false) && inMeeting();
+        String situationName = label(R.array.situations, situation.ordinal());
+        if (meeting) {
+            situationName = context.getString(R.string.during_meeting, situationName);
+        }
+        Alert chosen = AlertPolicy.choose(situation, meeting).using(methods);
+        wakeLock.acquire(OUTPUT_MS + 5_000);
         int ringer = context.getSystemService(AudioManager.class).getRingerMode();
-        Alert chosen = AlertPolicy.choose(mode, fallback, situation, meeting);
         int filter = context.getSystemService(NotificationManager.class).getCurrentInterruptionFilter();
         // Every restricting filter has a higher value than ALL; UNKNOWN is lower.
         Alert alert = chosen.limitedBy(
                 filter > NotificationManager.INTERRUPTION_FILTER_ALL,
                 ringer == AudioManager.RINGER_MODE_SILENT,
                 ringer == AudioManager.RINGER_MODE_VIBRATE);
-
-        String situationName = label(R.array.situations, situation.ordinal());
-        if (meeting) {
-            situationName = context.getString(R.string.during_meeting, situationName);
-        }
         if (alert.visual() == Visual.WAKE_SCREEN) {
             wakeScreen();
         }
         vibrate(alert.vibration());
         play(alert.sound());
-        String result = context.getString(R.string.result, situationName, label(R.array.modes, mode.ordinal()),
+        String result = context.getString(R.string.result, situationName,
                 label(R.array.vibration_levels, alert.vibration()), label(R.array.sound_levels, alert.sound()),
-                label(R.array.visuals, alert.visual().ordinal()), estimator.readings());
+                label(R.array.visuals, alert.visual().ordinal()));
+        if (!inUse) {
+            result += "\n" + context.getString(estimator.inTheOpen() ? R.string.in_the_open : R.string.enclosure_unknown)
+                    + "\n" + estimator.readings();
+        }
         return new Result(alert, situationName,
                 alert.equals(chosen) ? result : result + "\n" + context.getString(R.string.limited));
+    }
+
+    /**
+     * Plays the sound and vibration set for the channel, which the phone would have played had NotificationCatcher
+     * not muted it. Leaves any sensing for another app running.
+     */
+    void playPhoneDefault(NotificationChannel channel) {
+        int ringer = context.getSystemService(AudioManager.class).getRingerMode();
+        if (ringer == AudioManager.RINGER_MODE_SILENT) {
+            return;
+        }
+        wakeLock.acquire(OUTPUT_MS + 5_000);
+        boolean hasSound = channel.getSound() != null;
+        if (channel.shouldVibrate() || hasSound && ringer == AudioManager.RINGER_MODE_VIBRATE) {
+            vibrate(vibrationOf(channel));
+        }
+        if (hasSound && ringer == AudioManager.RINGER_MODE_NORMAL) {
+            play(channel.getSound(), 1);
+        }
+    }
+
+    private static VibrationEffect vibrationOf(NotificationChannel channel) {
+        if (Build.VERSION.SDK_INT >= 35 && channel.getVibrationEffect() != null) {
+            return channel.getVibrationEffect();
+        }
+        long[] pattern = channel.getVibrationPattern();
+        try {
+            if (pattern != null) {
+                return VibrationEffect.createWaveform(pattern, -1);
+            }
+        } catch (IllegalArgumentException invalid) {
+            Log.w("MANTA", "Unusable vibration pattern", invalid);
+        }
+        return VibrationEffect.createWaveform(new long[]{0, 250, 250, 250}, -1);
     }
 
     /** Treats any timed event the user is busy for and has not declined as a meeting. */
@@ -154,7 +218,6 @@ final class SituationAlert implements SensorEventListener {
                 "MANTA:Screen").acquire(5_000);
     }
 
-    @SuppressWarnings("deprecation") // VibrationAttributes needs API 33.
     private void vibrate(int level) {
         VibrationEffect effect = switch (level) {
             case 1 -> VibrationEffect.createOneShot(150, 80);
@@ -163,21 +226,32 @@ final class SituationAlert implements SensorEventListener {
             default -> null;
         };
         if (effect != null) {
-            context.getSystemService(Vibrator.class).vibrate(effect, ALERT_AUDIO);
+            vibrate(effect);
         }
     }
 
+    @SuppressWarnings("deprecation") // VibrationAttributes needs API 33.
+    private void vibrate(VibrationEffect effect) {
+        context.getSystemService(Vibrator.class).vibrate(effect, ALERT_AUDIO);
+    }
+
     private void play(int level) {
-        if (level == 0) {
-            return;
+        if (level != 0) {
+            play(Settings.System.DEFAULT_NOTIFICATION_URI, level == 1 ? 0.3f : 0.7f);
         }
-        ringtone = RingtoneManager.getRingtone(context, Settings.System.DEFAULT_NOTIFICATION_URI);
+    }
+
+    private void play(Uri sound, float volume) {
+        if (ringtone != null) {
+            ringtone.stop(); // Alerts that need no sensing can follow each other closely.
+        }
+        ringtone = RingtoneManager.getRingtone(context, sound);
         if (ringtone == null) {
-            Log.w("MANTA", "No default notification sound");
+            Log.w("MANTA", "Notification sound unavailable");
             return;
         }
         ringtone.setAudioAttributes(ALERT_AUDIO);
-        ringtone.setVolume(Math.min(1, (level == 1 ? 0.3f : 0.7f) * notificationGain()));
+        ringtone.setVolume(Math.min(1, volume * notificationGain()));
         ringtone.play();
     }
 

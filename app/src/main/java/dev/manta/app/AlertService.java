@@ -18,8 +18,6 @@ import dev.manta.app.AlertPolicy.Visual;
 /** Senses the phone's situation for a few seconds, then delivers one test alert that suits it. */
 public final class AlertService extends Service {
     static final String SETTINGS = "settings";
-    static final String MODE = "mode";
-    static final String FALLBACK = "fallback";
     static final String CALENDAR = "calendar";
     private static final String SENSING_CHANNEL = "sensing";
     private static final String BANNER_CHANNEL = "banner";
@@ -68,7 +66,11 @@ public final class AlertService extends Service {
     }
 
     private void deliver() {
-        SituationAlert.Result result = alert.deliver();
+        SituationAlert.Result result = alert.deliver(AlertPolicy.ALL_METHODS);
+        if (result == null) {
+            handler.postDelayed(this::deliver, SituationAlert.RETRY_MS);
+            return;
+        }
         show(result.alert().visual(), result.situation());
         publish(result.summary());
         handler.postDelayed(this::stopSelf, SituationAlert.OUTPUT_MS);

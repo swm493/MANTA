@@ -13,7 +13,9 @@ final class SituationEstimator {
     static final int MIN_SAMPLES = 100;
     private static final double MOVING_ACCELERATION = 1.5;
     private static final double SHAKING_ROTATION = 3.5;
-    private static final double RESTING_ROTATION = 0.003;
+    // Some phones on a desk and some still pockets both read between these two, so neither answer is safe there.
+    private static final double RESTING_ROTATION = 0.0015;
+    private static final double HELD_ROTATION = 0.005;
     private static final double DARK_LUX = 5;
 
     private record Sample(long timeNs, double value) {}
@@ -35,7 +37,12 @@ final class SituationEstimator {
         lux = value;
     }
 
-    Situation estimate(long nowNs, boolean interactive) {
+    /** Whether light shows the phone is not in a pocket or bag. False means unknown: the room may be dark. */
+    boolean inTheOpen() {
+        return lux > DARK_LUX;
+    }
+
+    Situation estimate(long nowNs) {
         trim(acceleration, nowNs);
         trim(rotation, nowNs);
         if (acceleration.size() < MIN_SAMPLES || rotation.size() < MIN_SAMPLES) {
@@ -48,10 +55,7 @@ final class SituationEstimator {
         if (rotationRms < RESTING_ROTATION) {
             return Situation.AWAY_FROM_BODY;
         }
-        if (!interactive || lux <= DARK_LUX) {
-            return Situation.ON_BODY;
-        }
-        return Double.isNaN(lux) ? Situation.UNCERTAIN : Situation.LOOKING;
+        return rotationRms < HELD_ROTATION ? Situation.UNCERTAIN : Situation.ON_BODY;
     }
 
     /** Readings behind the last estimate, for checking thresholds on a device. */

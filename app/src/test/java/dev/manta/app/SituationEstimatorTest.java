@@ -5,6 +5,8 @@ import org.junit.Test;
 import dev.manta.app.AlertPolicy.Situation;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public final class SituationEstimatorTest {
     private static final long STEP_NS = 20_000_000;
@@ -18,36 +20,42 @@ public final class SituationEstimatorTest {
         return estimator;
     }
 
-    private static Situation estimate(float acceleration, float rotation, float lux,
-            boolean interactive) {
-        SituationEstimator estimator = fill(200, acceleration, rotation);
-        estimator.setLight(lux);
-        return estimator.estimate(200 * STEP_NS, interactive);
+    private static Situation estimate(float acceleration, float rotation) {
+        return fill(200, acceleration, rotation).estimate(200 * STEP_NS);
     }
 
     @Test
     public void recognizesEachSituation() {
-        assertEquals(Situation.ON_BODY, estimate(5, 2, 0, false));
-        assertEquals(Situation.UNCERTAIN, estimate(11, 5, 165, false));
-        assertEquals(Situation.AWAY_FROM_BODY, estimate(.007f, .0007f, 252, true));
-        assertEquals(Situation.AWAY_FROM_BODY, estimate(.007f, .0007f, 0, false));
-        assertEquals(Situation.ON_BODY, estimate(.02f, .013f, 0, true));
-        assertEquals(Situation.ON_BODY, estimate(.07f, .017f, 46, false));
-        assertEquals(Situation.LOOKING, estimate(.07f, .017f, 46, true));
+        assertEquals(Situation.ON_BODY, estimate(5, 2));
+        assertEquals(Situation.UNCERTAIN, estimate(11, 5));
+        assertEquals(Situation.AWAY_FROM_BODY, estimate(.007f, .0007f));
+        assertEquals(Situation.ON_BODY, estimate(.02f, .013f));
+        assertEquals(Situation.UNCERTAIN, estimate(.007f, .003f));
+    }
+
+    @Test
+    public void onlyBrightLightShowsThePhoneIsInTheOpen() {
+        SituationEstimator estimator = new SituationEstimator();
+        assertFalse(estimator.inTheOpen());
+        estimator.setLight(5);
+        assertFalse(estimator.inTheOpen());
+        estimator.setLight(12);
+        assertTrue(estimator.inTheOpen());
+        estimator.setLight(0);
+        assertFalse(estimator.inTheOpen());
     }
 
     @Test
     public void missingReadingsAreUncertain() {
-        assertEquals(Situation.UNCERTAIN, new SituationEstimator().estimate(0, true));
-        assertEquals(Situation.UNCERTAIN, estimate(.07f, .017f, Float.NaN, true));
+        assertEquals(Situation.UNCERTAIN, new SituationEstimator().estimate(0));
         SituationEstimator sparse = fill(SituationEstimator.MIN_SAMPLES - 1, 5, 2);
-        assertEquals(Situation.UNCERTAIN, sparse.estimate(SituationEstimator.MIN_SAMPLES * STEP_NS, false));
+        assertEquals(Situation.UNCERTAIN, sparse.estimate(SituationEstimator.MIN_SAMPLES * STEP_NS));
     }
 
     @Test
     public void ignoresSamplesOlderThanTheWindow() {
         SituationEstimator estimator = fill(200, 5, 2);
         assertEquals(Situation.UNCERTAIN,
-                estimator.estimate(200 * STEP_NS + SituationEstimator.WINDOW_NS + 1, false));
+                estimator.estimate(200 * STEP_NS + SituationEstimator.WINDOW_NS + 1));
     }
 }

@@ -12,17 +12,27 @@ import android.util.Log;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Replaces the sound and vibration of other apps' notifications with an alert that suits the situation. */
+/**
+ * Replaces the sound and vibration of other apps' notifications. Apps left to MANTA get an alert that suits the
+ * situation, and the rest get the one set on the phone.
+ */
 public final class NotificationCatcher extends NotificationListenerService {
     // SituationEstimator needs its whole window; the margin covers sensor start-up.
     private static final long SENSING_MS = SituationEstimator.WINDOW_NS / 1_000_000 + 300;
+
+    /** What MANTA stays silent for: group summaries and ongoing status such as music or downloads. */
+    private static final int NEVER_ALERTED = Notification.FLAG_GROUP_SUMMARY | Notification.FLAG_ONGOING_EVENT
+            | Notification.FLAG_FOREGROUND_SERVICE;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final BurstLimiter limiter = new BurstLimiter();
     /** When each notification now in the shade was last posted, by key. */
     private final Map<String, Long> shown = new HashMap<>();
+    private AppSettings apps;
     private SituationAlert alert;
     private boolean sensing;
+    /** Methods allowed for any of the apps that share the alert being prepared. */
+    private int methodsInUse;
 
     @Override
     public void onListenerConnected() {
@@ -33,6 +43,7 @@ public final class NotificationCatcher extends NotificationListenerService {
             shown.put(active.getKey(), active.getPostTime());
         }
         if (alert == null) {
+            apps = new AppSettings(this);
             alert = new SituationAlert(this, handler);
         }
         Log.i("MANTA", "Listening to notifications");
@@ -50,6 +61,17 @@ public final class NotificationCatcher extends NotificationListenerService {
             return;
         }
         Notification notification = posted.getNotification();
+        int methods = apps.methods(posted.getPackageName());
+        if (methods == AppSettings.PHONE_DEFAULT) {
+            if (groupAllowsAlert(notification)) {
+                alert.playPhoneDefault(ranking.getChannel());
+                report(posted.getPackageName(), getString(R.string.phone_default));
+            }
+            return;
+        }
+        if ((notification.flags & NEVER_ALERTED) != 0) {
+            return;
+        }
         String shortcut = notification.getShortcutId();
         // Messengers such as KakaoTalk give each chat room its own shortcut.
         String conversation = shortcut == null ? posted.getKey()
@@ -60,19 +82,32 @@ public final class NotificationCatcher extends NotificationListenerService {
             return;
         }
         if (sensing) {
+            methodsInUse |= methods;
             return; // Notifications that arrive while sensing share one alert.
         }
         sensing = true;
-        alert.start(SENSING_MS);
-        handler.postDelayed(() -> deliver(posted.getPackageName()), SENSING_MS);
+        methodsInUse = methods;
+        if (alert.needsSensing()) {
+            alert.start(SENSING_MS);
+            handler.postDelayed(() -> deliver(posted.getPackageName()), SENSING_MS);
+        } else {
+            deliver(posted.getPackageName());
+        }
+    }
+
+    private void deliver(String source) {
+        SituationAlert.Result result = alert.deliver(methodsInUse);
+        if (result == null) {
+            handler.postDelayed(() -> deliver(source), SituationAlert.RETRY_MS);
+            return;
+        }
+        sensing = false;
+        report(source, result.summary());
     }
 
     private boolean shouldAlert(StatusBarNotification posted, Ranking ranking, boolean update) {
         Notification notification = posted.getNotification();
-        int skipped = Notification.FLAG_GROUP_SUMMARY | Notification.FLAG_ONGOING_EVENT
-                | Notification.FLAG_FOREGROUND_SERVICE;
         if (posted.getPackageName().equals(getPackageName())
-                || (notification.flags & skipped) != 0
                 || update && (notification.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0
                 || Notification.CATEGORY_CALL.equals(notification.category)
                 || !ranking.matchesInterruptionFilter()) {
@@ -82,11 +117,16 @@ public final class NotificationCatcher extends NotificationListenerService {
         return ranking.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT;
     }
 
-    private void deliver(String source) {
-        SituationAlert.Result result = alert.deliver();
-        sensing = false;
-        Log.i("MANTA", "Alerted for " + source + ": " + result.summary().replace('\n', ' '));
-        AlertService.publish(getString(R.string.real_alert, source, result.summary()));
+    /** In a group, the phone alerts for either the summary or the other notifications if the app asks it to. */
+    private static boolean groupAllowsAlert(Notification notification) {
+        boolean summary = (notification.flags & Notification.FLAG_GROUP_SUMMARY) != 0;
+        boolean summaryAlerts = notification.getGroupAlertBehavior() == Notification.GROUP_ALERT_SUMMARY;
+        return notification.getGroup() == null || summary == summaryAlerts;
+    }
+
+    private void report(String source, String summary) {
+        Log.i("MANTA", "Alerted for " + source + ": " + summary.replace('\n', ' '));
+        AlertService.publish(getString(R.string.real_alert, source, summary));
     }
 
     @Override

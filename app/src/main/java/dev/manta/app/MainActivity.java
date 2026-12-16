@@ -12,18 +12,11 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TextView;
-
-import java.util.Arrays;
-
-import dev.manta.app.AlertPolicy.Mode;
 
 public final class MainActivity extends Activity {
     private static final int SEND = 1;
@@ -56,10 +49,10 @@ public final class MainActivity extends Activity {
         title.setAccessibilityHeading(true);
         addText(content, getString(R.string.instructions));
 
-        Mode[] modes = Mode.values();
-        addChoice(content, R.id.mode, R.string.mode, AlertService.MODE, modes, Mode.AUTO);
-        addChoice(content, R.id.fallback, R.string.fallback, AlertService.FALLBACK,
-                Arrays.copyOfRange(modes, 1, modes.length), Mode.VIBRATE);
+        Button apps = new Button(this);
+        apps.setText(R.string.open_apps);
+        apps.setOnClickListener(view -> startActivity(new Intent(this, AppsActivity.class)));
+        content.addView(apps);
 
         calendar = new CheckBox(this);
         calendar.setText(R.string.calendar);
@@ -112,31 +105,6 @@ public final class MainActivity extends Activity {
     protected void onStop() {
         AlertService.statusListener = null;
         super.onStop();
-    }
-
-    private void addChoice(LinearLayout content, int id, int label, String key, Mode[] modes, Mode initial) {
-        addText(content, getString(label)).setLabelFor(id);
-        String[] names = getResources().getStringArray(R.array.modes);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item,
-                Arrays.stream(modes).map(mode -> names[mode.ordinal()]).toArray(String[]::new));
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        Spinner spinner = new Spinner(this);
-        spinner.setId(id);
-        spinner.setMinimumHeight(Math.round(48 * getResources().getDisplayMetrics().density));
-        spinner.setAdapter(adapter);
-        Mode saved = Mode.valueOf(settings.getString(key, initial.name()));
-        spinner.setSelection(Arrays.asList(modes).indexOf(saved));
-        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long itemId) {
-                settings.edit().putString(key, modes[position].name()).apply();
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-            }
-        });
-        content.addView(spinner);
     }
 
     @Override
