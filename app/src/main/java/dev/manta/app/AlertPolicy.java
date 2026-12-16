@@ -7,7 +7,7 @@ final class AlertPolicy {
 
     enum Visual { NONE, BANNER, WAKE_SCREEN }
 
-    /** Vibration is 0 (off) to 3 (strong). Sound is 0 (off) to 2 (loud). */
+    /** Vibration is 0 (off) to 2 (medium). Sound is 0 (off) to 2 (loud). */
     record Alert(int vibration, int sound, Visual visual) {
         Alert limitedBy(boolean doNotDisturb, boolean silent, boolean vibrateOnly) {
             return new Alert(doNotDisturb || silent ? 0 : vibration,
@@ -19,14 +19,14 @@ final class AlertPolicy {
     private AlertPolicy() {
     }
 
-    static Alert choose(Mode mode, Mode fallback, Situation situation, boolean meeting, boolean important) {
+    static Alert choose(Mode mode, Mode fallback, Situation situation, boolean meeting) {
         if (mode != Mode.AUTO) {
             return fixed(mode);
         }
         Alert alert = switch (situation) {
-            case LOOKING -> new Alert(important ? 1 : 0, 0, Visual.BANNER);
-            case ON_BODY -> new Alert(important ? 3 : 2, important ? 1 : 0, Visual.NONE);
-            case AWAY_FROM_BODY -> new Alert(important ? 2 : 0, important ? 2 : 1, Visual.WAKE_SCREEN);
+            case LOOKING -> new Alert(0, 0, Visual.BANNER);
+            case ON_BODY -> new Alert(2, 0, Visual.NONE);
+            case AWAY_FROM_BODY -> new Alert(0, 1, Visual.WAKE_SCREEN);
             case UNCERTAIN -> fixed(fallback);
         };
         return meeting ? new Alert(Math.min(alert.vibration(), 1), 0, alert.visual()) : alert;

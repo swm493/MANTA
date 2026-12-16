@@ -3,11 +3,13 @@ package dev.manta.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.AdapterView;
@@ -24,13 +26,12 @@ import java.util.Arrays;
 import dev.manta.app.AlertPolicy.Mode;
 
 public final class MainActivity extends Activity {
-    private static final int SEND_NORMAL = 1;
-    private static final int SEND_IMPORTANT = 2;
-    private static final int USE_CALENDAR = 3;
+    private static final int SEND = 1;
+    private static final int USE_CALENDAR = 2;
     private SharedPreferences settings;
     private CheckBox calendar;
-    private Button sendNormal;
-    private Button sendImportant;
+    private Button send;
+    private TextView access;
     private TextView status;
 
     @Override
@@ -72,8 +73,25 @@ public final class MainActivity extends Activity {
         });
         content.addView(calendar);
 
-        sendNormal = addButton(content, R.string.send_normal, SEND_NORMAL);
-        sendImportant = addButton(content, R.string.send_important, SEND_IMPORTANT);
+        access = addText(content, "");
+        Button openAccess = new Button(this);
+        openAccess.setText(R.string.open_access);
+        openAccess.setOnClickListener(view ->
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
+        content.addView(openAccess);
+
+        send = new Button(this);
+        send.setText(R.string.send);
+        send.setOnClickListener(view -> {
+            if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS)) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, SEND);
+            } else if (!getSystemService(NotificationManager.class).areNotificationsEnabled()) {
+                status.setText(R.string.notification_permission_required);
+            } else {
+                send();
+            }
+        });
+        content.addView(send);
         status = addText(content, "");
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         refreshStatus();
@@ -82,6 +100,8 @@ public final class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        access.setText(getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(
+                new ComponentName(this, NotificationCatcher.class)) ? R.string.access_on : R.string.access_off);
         AlertService.statusListener = this::refreshStatus;
         if (AlertService.status != null) {
             refreshStatus();
@@ -119,22 +139,6 @@ public final class MainActivity extends Activity {
         content.addView(spinner);
     }
 
-    private Button addButton(LinearLayout content, int label, int request) {
-        Button button = new Button(this);
-        button.setText(label);
-        button.setOnClickListener(view -> {
-            if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS)) {
-                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, request);
-            } else if (!getSystemService(NotificationManager.class).areNotificationsEnabled()) {
-                status.setText(R.string.notification_permission_required);
-            } else {
-                send(request);
-            }
-        });
-        content.addView(button);
-        return button;
-    }
-
     @Override
     public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(request, permissions, results);
@@ -148,26 +152,23 @@ public final class MainActivity extends Activity {
                 status.setText(R.string.calendar_permission_required);
             }
         } else if (allowed) {
-            send(request);
+            send();
         } else {
             status.setText(R.string.notification_permission_required);
         }
     }
 
-    private void send(int request) {
+    private void send() {
         try {
-            startForegroundService(new Intent(this, AlertService.class)
-                    .putExtra(AlertService.IMPORTANT, request == SEND_IMPORTANT));
-            sendNormal.setEnabled(false);
-            sendImportant.setEnabled(false);
+            startForegroundService(new Intent(this, AlertService.class));
+            send.setEnabled(false);
         } catch (IllegalStateException | SecurityException error) {
             status.setText(R.string.start_error);
         }
     }
 
     private void refreshStatus() {
-        sendNormal.setEnabled(!AlertService.running);
-        sendImportant.setEnabled(!AlertService.running);
+        send.setEnabled(!AlertService.running);
         status.setText(AlertService.status == null ? getString(R.string.ready) : AlertService.status);
     }
 
