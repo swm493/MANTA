@@ -7,8 +7,8 @@
     <string name="measurement_example">예: 타이트한 바지 주머니에서 걷기</string>
     <string name="name_required">측정 이름을 입력하세요.</string>
     <item type="id" name="measurement_name" />
-    <string name="ultrasound">초음파 반향 측정 (소리 크기 대신 기록). 모든 측정에서 미디어 음량을 똑같이 맞추세요.</string>
-    <string name="ultrasound_volume_required">초음파를 내려면 미디어 음량을 높이세요.</string>
+    <string name="ultrasound">초음파 반향 측정 (소리 크기 대신 기록). 모든 측정에서 알림 음량을 똑같이 맞추고, MANTA 앱의 알림 접근은 끄세요. 켜져 있으면 초음파가 나오지 않습니다.</string>
+    <string name="ultrasound_volume_required">초음파를 내려면 알림 음량을 높이세요.</string>
     <string name="start">측정 시작</string>
     <string name="stop">측정 종료</string>
     <string name="starting">측정을 시작하는 중입니다.</string>

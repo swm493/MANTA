@@ -90,8 +90,8 @@ final class UltrasoundProbe {
                     wasSilenced = silenced;
                 }
                 if (!silenced) {
-                    double volume = (double) audio.getStreamVolume(AudioManager.STREAM_MUSIC)
-                            / audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                    double volume = (double) audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION)
+                            / audio.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION);
                     String values = format(bandPowers(block), background) + " " + volume;
                     post(() -> listener.onEcho(timestamp, values));
                 }
@@ -119,7 +119,7 @@ final class UltrasoundProbe {
         short[] sweep = sweep();
         AudioTrack track = new AudioTrack.Builder()
                 .setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build())
                 .setAudioFormat(format(AudioFormat.CHANNEL_OUT_MONO))

@@ -104,7 +104,7 @@ public final class MainActivity extends Activity {
             return;
         }
         if (ultrasound.isChecked()
-                && getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
+                && getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0) {
             status.setText(R.string.ultrasound_volume_required);
             return;
         }
