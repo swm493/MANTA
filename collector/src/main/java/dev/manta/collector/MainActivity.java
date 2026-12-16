@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputFilter;
@@ -13,6 +14,7 @@ import android.text.InputType;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -24,6 +26,7 @@ public final class MainActivity extends Activity {
     private static final int SENSOR_PERMISSIONS = 1;
     private static final String HEART_RATE_PERMISSION = "android.permission.health.READ_HEART_RATE";
     private EditText name;
+    private CheckBox ultrasound;
     private Button start;
     private Button stop;
     private TextView status;
@@ -66,6 +69,9 @@ public final class MainActivity extends Activity {
         name.setSingleLine(true);
         name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(80)});
         content.addView(name);
+        ultrasound = new CheckBox(this);
+        ultrasound.setText(R.string.ultrasound);
+        content.addView(ultrasound);
 
         start = new Button(this);
         start.setText(R.string.start);
@@ -95,6 +101,11 @@ public final class MainActivity extends Activity {
     private void startRecording() {
         if (name.getText().toString().trim().isEmpty()) {
             name.setError(getString(R.string.name_required));
+            return;
+        }
+        if (ultrasound.isChecked()
+                && getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
+            status.setText(R.string.ultrasound_volume_required);
             return;
         }
         ArrayList<String> permissions = new ArrayList<>();
@@ -143,7 +154,9 @@ public final class MainActivity extends Activity {
     private void launchRecording() {
         Intent intent = new Intent(this, RecordingService.class);
         intent.putExtra(RecordingService.MEASUREMENT_NAME, name.getText().toString().trim());
+        intent.putExtra(RecordingService.ULTRASOUND, ultrasound.isChecked());
         name.setEnabled(false);
+        ultrasound.setEnabled(false);
         start.setEnabled(false);
         status.setText(R.string.starting);
         try {
@@ -151,6 +164,7 @@ public final class MainActivity extends Activity {
         } catch (IllegalStateException | SecurityException error) {
             start.setEnabled(true);
             name.setEnabled(true);
+            ultrasound.setEnabled(true);
             status.setText(R.string.start_error);
         }
     }
@@ -160,6 +174,7 @@ public final class MainActivity extends Activity {
         start.setEnabled(!recording);
         stop.setEnabled(recording);
         name.setEnabled(!recording);
+        ultrasound.setEnabled(!recording);
         status.setText(RecordingService.status == null
                 ? getString(R.string.ready) : RecordingService.status);
     }

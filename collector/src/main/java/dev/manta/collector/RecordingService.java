@@ -16,6 +16,7 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.hardware.TriggerEvent;
 import android.hardware.TriggerEventListener;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -40,6 +41,7 @@ import java.util.Locale;
 
 public final class RecordingService extends Service implements SensorEventListener {
     static final String MEASUREMENT_NAME = "measurement_name";
+    static final String ULTRASOUND = "ultrasound";
     private static final String STOP = "dev.manta.collector.STOP";
     private static final String CHANNEL = "recording";
     private static final long SESSION_MS = 5 * 60 * 1000;
@@ -48,6 +50,8 @@ public final class RecordingService extends Service implements SensorEventListen
             "0,,manta.audio.rms_dbfs,Microphone RMS (dBFS)";
     private static final String MICROPHONE_BAND_COLUMNS =
             "-1,,manta.audio.band_energy,Microphone Band Energy";
+    private static final String ULTRASOUND_COLUMNS =
+            "-2,,manta.ultrasound.echo,Ultrasound Echo";
     private static final DateTimeFormatter FILE_TIME =
             DateTimeFormatter.ofPattern("uuuuMMdd_HHmmss_SSS", Locale.ROOT).withZone(ZoneOffset.UTC);
 
@@ -59,6 +63,8 @@ public final class RecordingService extends Service implements SensorEventListen
     private PowerManager power;
     private PowerManager.WakeLock wakeLock;
     private MicrophoneSampler microphone;
+    private boolean useUltrasound;
+    private UltrasoundProbe ultrasound;
     private int microphoneStatus = R.string.mic_unavailable;
     private BufferedWriter csv;
     private String filename;
@@ -157,6 +163,7 @@ public final class RecordingService extends Service implements SensorEventListen
                 return START_NOT_STICKY;
             }
             measurementName = csvText(name);
+            useUltrasound = intent.getBooleanExtra(ULTRASOUND, false);
             sensors = getSystemService(SensorManager.class);
             power = getSystemService(PowerManager.class);
 
@@ -191,7 +198,7 @@ public final class RecordingService extends Service implements SensorEventListen
                 registerSensor(sensor);
             }
             startMicrophone();
-            if (activeSensors.isEmpty() && microphone == null) {
+            if (activeSensors.isEmpty() && microphone == null && ultrasound == null) {
                 fail(R.string.no_active_sensors, null);
                 return;
             }
@@ -233,22 +240,34 @@ public final class RecordingService extends Service implements SensorEventListen
             recordMicrophoneStatus(event);
             return;
         }
+        if (useUltrasound) {
+            // Replaces the sound level: a 16 kHz client could make Android open the input without ultrasound.
+            ultrasound = new UltrasoundProbe(getSystemService(AudioManager.class), handler,
+                    new UltrasoundProbe.Listener() {
+                        @Override
+                        public void onStatus(String event) {
+                            updateMicrophoneStatus(event);
+                        }
+
+                        @Override
+                        public void onEcho(long timestampNs, String values) {
+                            if (!recording) {
+                                return;
+                            }
+                            try {
+                                writeRow(timestampNs, "sample", ULTRASOUND_COLUMNS, "", values);
+                            } catch (IOException failure) {
+                                fail(R.string.write_error, failure);
+                            }
+                        }
+                    });
+            ultrasound.start();
+            return;
+        }
         microphone = new MicrophoneSampler(handler, new MicrophoneSampler.Listener() {
             @Override
             public void onStatus(String event) {
-                if (!recording) {
-                    return;
-                }
-                microphoneStatus = switch (event) {
-                    case "registered" -> R.string.mic_recording;
-                    case "permission_denied" -> R.string.mic_permission_denied;
-                    case "silenced" -> R.string.mic_silenced;
-                    default -> R.string.mic_unavailable;
-                };
-                recordMicrophoneStatus(event);
-                if (recording) {
-                    publishRecording();
-                }
+                updateMicrophoneStatus(event);
             }
 
             @Override
@@ -268,7 +287,27 @@ public final class RecordingService extends Service implements SensorEventListen
         microphone.start();
     }
 
+    private void updateMicrophoneStatus(String event) {
+        if (!recording) {
+            return;
+        }
+        microphoneStatus = switch (event) {
+            case "registered" -> R.string.mic_recording;
+            case "permission_denied" -> R.string.mic_permission_denied;
+            case "silenced" -> R.string.mic_silenced;
+            default -> R.string.mic_unavailable;
+        };
+        recordMicrophoneStatus(event);
+        if (recording) {
+            publishRecording();
+        }
+    }
+
     private void recordMicrophoneStatus(String event) {
+        if (useUltrasound) {
+            recordStatus(event, ULTRASOUND_COLUMNS);
+            return;
+        }
         recordStatus(event, MICROPHONE_COLUMNS);
         if (recording) {
             recordStatus(event, MICROPHONE_BAND_COLUMNS);
@@ -449,6 +488,9 @@ public final class RecordingService extends Service implements SensorEventListen
         recording = false;
         if (microphone != null) {
             microphone.stop();
+        }
+        if (ultrasound != null) {
+            ultrasound.stop();
         }
         handler.removeCallbacksAndMessages(null);
         if (sensors != null) {
