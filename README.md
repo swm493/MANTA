@@ -7,6 +7,6 @@ Android Studio에서 저장소 루트를 열고, 실행할 앱의 모듈을 선�
 | 모듈 | 용도 | 패키지 ID | 빌드 작업 |
 |---|---|---|---|
 | [`collector`](collector/README.md) | 센서 측정 및 CSV 저장 | `dev.manta.collector` | `:collector:assembleDebug` |
-| `app` | 상황별 알림 앱의 시작 화면 | `dev.manta.app` | `:app:assembleDebug` |
+| `app` | 센서로 추정한 상황에 맞춰 시험 알림 전달 | `dev.manta.app` | `:app:assembleDebug` |
 
 CLI에서 빌드하려면 Android SDK 36을 설치하고 저장소 루트에서 Windows는 `.\gradlew.bat`, macOS/Linux는 `./gradlew` 뒤에 빌드 작업을 붙여 실행합니다.

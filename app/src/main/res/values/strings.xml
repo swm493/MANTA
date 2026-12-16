@@ -1,4 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MANTA</string>
+    <string name="instructions">버튼을 누르고 10초 안에 휴대폰을 원하는 상황에 두세요. 마지막 4초의 센서값으로 상황을 추정해 알림을 보냅니다.</string>
+    <string name="mode">알림 방식</string>
+    <item type="id" name="mode" />
+    <string name="fallback">상황이 불확실할 때</string>
+    <item type="id" name="fallback" />
+    <string name="calendar">자동 방식일 때 캘린더 일정 중에는 소리 없이 알림</string>
+    <string name="send_normal">10초 뒤 일반 알림</string>
+    <string name="send_important">10초 뒤 중요 알림</string>
+    <string name="ready">알림을 보내면 추정한 상황과 알림 방식을 여기에 표시합니다.</string>
+    <string name="sensing">상황을 감지하는 중입니다. 10초 뒤 알림을 보냅니다.</string>
+    <string name="start_error">알림을 준비하지 못했습니다.</string>
+    <string name="notification_permission_required">알림 권한이 필요합니다. 시스템 설정에서 MANTA 알림을 허용하세요.</string>
+    <string name="calendar_permission_required">캘린더 권한이 없어 일정 규칙을 사용하지 않습니다.</string>
+    <string name="result">상황: %1$s\n방식: %2$s\n진동 %3$s · 소리 %4$s · 시각 %5$s\n%6$s</string>
+    <string name="during_meeting">%1$s, 캘린더 일정 중</string>
+    <string name="limited">휴대폰의 무음, 진동 또는 방해 금지 모드 때문에 알림을 줄였습니다.</string>
+    <string name="alert_normal">일반 알림</string>
+    <string name="alert_important">중요 알림</string>
+    <string name="alert_text">추정한 상황: %1$s</string>
+    <string name="channel_sensing">상황 감지 상태</string>
+    <string name="channel_banner">화면에 표시하는 알림</string>
+    <string name="channel_quiet">조용히 쌓이는 알림</string>
+
+    <!-- The arrays below follow the order of the matching enum or level in AlertPolicy. -->
+    <string-array name="modes">
+        <item>자동 (상황에 맞춤)</item>
+        <item>시각만</item>
+        <item>진동</item>
+        <item>소리와 진동</item>
+    </string-array>
+    <string-array name="situations">
+        <item>폰을 보는 중</item>
+        <item>몸에 지님</item>
+        <item>몸에서 떨어짐</item>
+        <item>불확실</item>
+    </string-array>
+    <string-array name="vibration_levels">
+        <item>없음</item>
+        <item>약</item>
+        <item>중</item>
+        <item>강</item>
+    </string-array>
+    <string-array name="sound_levels">
+        <item>없음</item>
+        <item>작게</item>
+        <item>크게</item>
+    </string-array>
+    <string-array name="visuals">
+        <item>없음</item>
+        <item>배너</item>
+        <item>화면 켜기</item>
+    </string-array>
 </resources>
