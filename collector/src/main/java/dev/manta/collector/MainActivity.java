@@ -17,6 +17,8 @@ import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -25,6 +27,10 @@ import java.util.ArrayList;
 public final class MainActivity extends Activity {
     private static final int SENSOR_PERMISSIONS = 1;
     private static final String HEART_RATE_PERMISSION = "android.permission.health.READ_HEART_RATE";
+    private static final int SITUATIONS_PER_OUTCOME = 4;
+    private RadioGroup outcomes;
+    private RadioGroup situations;
+    private RadioGroup people;
     private EditText name;
     private CheckBox ultrasound;
     private Button start;
@@ -60,6 +66,21 @@ public final class MainActivity extends Activity {
         SensorManager sensors = getSystemService(SensorManager.class);
         addText(content, getString(R.string.sensors, sensors.getSensorList(Sensor.TYPE_ALL).size()));
 
+        addText(content, getString(R.string.choose_situation));
+        outcomes = addChoices(content, LinearLayout.HORIZONTAL);
+        situations = addChoices(content, LinearLayout.VERTICAL);
+        addText(content, getString(R.string.choose_person));
+        people = addChoices(content, LinearLayout.HORIZONTAL);
+        for (String outcome : getResources().getStringArray(R.array.outcomes)) {
+            addChoice(outcomes, outcome, outcome);
+        }
+        for (String person : getResources().getStringArray(R.array.people)) {
+            addChoice(people, person, person);
+        }
+        outcomes.setOnCheckedChangeListener((group, id) -> showSituations());
+        situations.setOnCheckedChangeListener((group, id) -> fillName());
+        people.setOnCheckedChangeListener((group, id) -> fillName());
+
         TextView nameLabel = addText(content, getString(R.string.measurement_name));
         nameLabel.setLabelFor(R.id.measurement_name);
         name = new EditText(this);
@@ -69,6 +90,7 @@ public final class MainActivity extends Activity {
         name.setSingleLine(true);
         name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(80)});
         content.addView(name);
+        outcomes.check(outcomes.getChildAt(0).getId());
         ultrasound = new CheckBox(this);
         ultrasound.setText(R.string.ultrasound);
         content.addView(ultrasound);
@@ -83,6 +105,56 @@ public final class MainActivity extends Activity {
         content.addView(stop);
         status = addText(content, "");
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+    }
+
+    private RadioGroup addChoices(LinearLayout content, int orientation) {
+        RadioGroup group = new RadioGroup(this);
+        group.setOrientation(orientation);
+        content.addView(group);
+        return group;
+    }
+
+    private void addChoice(RadioGroup group, String label, String value) {
+        RadioButton button = new RadioButton(this);
+        button.setId(View.generateViewId());
+        button.setText(label);
+        button.setTag(value);
+        button.setSaveEnabled(false);
+        button.setMinHeight(Math.round(48 * getResources().getDisplayMetrics().density));
+        boolean horizontal = group.getOrientation() == LinearLayout.HORIZONTAL;
+        group.addView(button, new RadioGroup.LayoutParams(
+                horizontal ? 0 : RadioGroup.LayoutParams.MATCH_PARENT,
+                RadioGroup.LayoutParams.WRAP_CONTENT, horizontal ? 1 : 0));
+    }
+
+    private void showSituations() {
+        String[] names = getResources().getStringArray(R.array.situations);
+        int first = outcomes.indexOfChild(outcomes.findViewById(outcomes.getCheckedRadioButtonId()))
+                * SITUATIONS_PER_OUTCOME;
+        situations.clearCheck();
+        situations.removeAllViews();
+        for (int i = first; i < first + SITUATIONS_PER_OUTCOME; i++) {
+            addChoice(situations, names[i].replace("_무관", "").replace('_', ' '), names[i]);
+        }
+    }
+
+    private void fillName() {
+        View situation = situations.findViewById(situations.getCheckedRadioButtonId());
+        View person = people.findViewById(people.getCheckedRadioButtonId());
+        // A half-made choice must not leave the previous recording's name in place.
+        name.setText(situation == null || person == null ? "" : situation.getTag() + "_" + person.getTag());
+        name.setError(null);
+    }
+
+    private void setInputsEnabled(boolean enabled) {
+        for (RadioGroup group : new RadioGroup[]{outcomes, situations, people}) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                group.getChildAt(i).setEnabled(enabled);
+            }
+        }
+        name.setEnabled(enabled);
+        ultrasound.setEnabled(enabled);
+        start.setEnabled(enabled);
     }
 
     @Override
@@ -155,26 +227,20 @@ public final class MainActivity extends Activity {
         Intent intent = new Intent(this, RecordingService.class);
         intent.putExtra(RecordingService.MEASUREMENT_NAME, name.getText().toString().trim());
         intent.putExtra(RecordingService.ULTRASOUND, ultrasound.isChecked());
-        name.setEnabled(false);
-        ultrasound.setEnabled(false);
-        start.setEnabled(false);
+        setInputsEnabled(false);
         status.setText(R.string.starting);
         try {
             startForegroundService(intent);
         } catch (IllegalStateException | SecurityException error) {
-            start.setEnabled(true);
-            name.setEnabled(true);
-            ultrasound.setEnabled(true);
+            setInputsEnabled(true);
             status.setText(R.string.start_error);
         }
     }
 
     private void refreshStatus() {
         boolean recording = RecordingService.recording;
-        start.setEnabled(!recording);
+        setInputsEnabled(!recording);
         stop.setEnabled(recording);
-        name.setEnabled(!recording);
-        ultrasound.setEnabled(!recording);
         status.setText(RecordingService.status == null
                 ? getString(R.string.ready) : RecordingService.status);
     }
