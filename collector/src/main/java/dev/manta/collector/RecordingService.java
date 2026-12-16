@@ -66,6 +66,7 @@ public final class RecordingService extends Service implements SensorEventListen
     private boolean useUltrasound;
     private UltrasoundProbe ultrasound;
     private int microphoneStatus = R.string.mic_unavailable;
+    private double ultrasoundRise = Double.NaN;
     private BufferedWriter csv;
     private String filename;
     private String measurementName;
@@ -256,6 +257,8 @@ public final class RecordingService extends Service implements SensorEventListen
                             }
                             try {
                                 writeRow(timestampNs, "sample", ULTRASOUND_COLUMNS, "", values);
+                                ultrasoundRise = Double.parseDouble(values.substring(0, values.indexOf(' ')));
+                                publishRecording();
                             } catch (IOException failure) {
                                 fail(R.string.write_error, failure);
                             }
@@ -297,6 +300,7 @@ public final class RecordingService extends Service implements SensorEventListen
             case "silenced" -> R.string.mic_silenced;
             default -> R.string.mic_unavailable;
         };
+        ultrasoundRise = Double.NaN;
         recordMicrophoneStatus(event);
         if (recording) {
             publishRecording();
@@ -452,8 +456,12 @@ public final class RecordingService extends Service implements SensorEventListen
     }
 
     private void publishRecording() {
-        publish(getString(R.string.recording, activeSensors.size(), sensorColumns.size(),
-                getString(microphoneStatus), filename));
+        String input = getString(useUltrasound ? R.string.ultrasound_status : R.string.microphone_status,
+                getString(microphoneStatus));
+        if (!Double.isNaN(ultrasoundRise)) {
+            input += getString(R.string.ultrasound_rise, ultrasoundRise);
+        }
+        publish(getString(R.string.recording, activeSensors.size(), sensorColumns.size(), input, filename));
     }
 
     private void fail(int message, Exception failure) {
