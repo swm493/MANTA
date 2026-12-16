@@ -8,19 +8,19 @@
 
 Dashed shapes are not in the app yet or not confirmed. When another app's notification arrives, it goes through these checks in order.
 
-## Step 1: Silent notifications
+## Step 1: Apps left to MANTA
+Did the user leave this app to MANTA? Every app is left to MANTA at first.
+- **Yes:** go to step 2.
+- **No:** play the sound and vibration set for the app on the phone. Skip steps 2 to 7 and go to step 8.
+
+## Step 2: Silent notifications
 Is this a notification MANTA never alerts for, such as an ongoing status or a call?
 - **Yes:** MANTA stays silent.
-- **No:** go to step 2.
-
-## Step 2: Bursts
-Is this chat already muted, or is this its 5th notification within 10 seconds?
-- **Yes:** no alert. Only that chat is muted, for 1 minute. Other chats alert as usual.
 - **No:** go to step 3.
 
-## Step 3: Manual mode
-Has the user selected a manual mode?
-- **Yes:** alert in the selected mode. Skip the sensors and calendar and go to step 8.
+## Step 3: Bursts
+Is this chat already muted, or is this its 5th notification within 10 seconds?
+- **Yes:** no alert. Only that chat is muted, for 1 minute. Other chats alert as usual.
 - **No:** go to step 4.
 
 ## Step 4: Screen (to be confirmed)
@@ -32,9 +32,11 @@ Is the screen on and unlocked?
 Sense for 4.3 seconds. Is the phone on the person?
 - **On person:** go to step 6a.
 - **Off person:** go to step 6b.
-- **Uncertain:** use the user's fallback mode, vibration by default, and go to step 7.
+- **Uncertain:** do not alert yet. Keep sensing and go to step 6a or 6b once the answer is certain. If it is still uncertain after 30 more seconds, wake the screen with medium vibration and a soft sound, and go to step 7. The limit keeps the notification from being lost.
 
 ## Step 6: Surroundings (not implemented)
+
+For now, the app only reports that the phone is outside a pocket or bag when the light is above 5 lx. This does not change the alert. In the dark the answer is unknown, and the ultrasound check is meant for that case.
 
 **6a. On person: ultrasound check.** Is the phone inside a pocket or bag?
 - **Yes:** medium vibration + soft sound, because vibration can go unnoticed in some pockets and bags.
@@ -47,8 +49,8 @@ Is the calendar option on and an event in progress?
 - **Yes:** no sound, and light vibration at most.
 - **No:** go to step 8 unchanged.
 
-## Step 8: Phone modes
-Apply the phone's silent, vibrate and Do Not Disturb modes, then deliver the alert. This also applies to manual modes.
+## Step 8: Methods turned off and phone modes
+For apps left to MANTA, drop any method the user turned off: waking the screen, vibration or sound. Then apply the phone's silent, vibrate and Do Not Disturb modes and deliver the alert. The phone modes also apply to apps not left to MANTA.
 
 ## Earlier proposals not in the flowchart
 These were in the previous version of this document but are not in the flowchart. They may help when deciding the alerts for step 6b.
