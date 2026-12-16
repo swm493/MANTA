@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 660" width="740" height="660" font-family="Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#64748b"/>
+    </marker>
+    <style>
+      .t{font-size:15px;fill:#0f172a;text-anchor:middle;dominant-baseline:central}
+      .b{font-weight:700}
+      .s{font-size:12px;fill:#475569;text-anchor:middle;dominant-baseline:central}
+      .l{font-size:12px;fill:#64748b;font-weight:600;dominant-baseline:central}
+      .ln{stroke:#94a3b8;stroke-width:1.6;fill:none;marker-end:url(#a)}
+    </style>
+  </defs>
+  <rect x="0" y="0" width="740" height="660" rx="18" fill="#ffffff"/>
+
+  <!-- start -->
+  <rect x="60" y="24" width="200" height="40" rx="20" fill="#0f172a"/>
+  <text x="160" y="44" class="t b" style="fill:#fff">다른 앱의 알림 수신</text>
+
+  <!-- decisions -->
+  <g>
+    <rect x="50" y="100" width="220" height="52" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+    <text x="160" y="119" class="t b">몰려오는 알림인가?</text>
+    <text x="160" y="139" class="s">같은 방 10초 안 5개째</text>
+
+    <rect x="50" y="190" width="220" height="52" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+    <text x="160" y="209" class="t b">수동 방식을 골랐나?</text>
+    <text x="160" y="229" class="s">센서 판단 대신 고정</text>
+
+    <rect x="50" y="280" width="220" height="52" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+    <text x="160" y="299" class="t b">사람이 지니고 있나?</text>
+    <text x="160" y="319" class="s">움직임 센서로 판단</text>
+
+    <rect x="50" y="370" width="220" height="52" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+    <text x="160" y="389" class="t b">주머니·가방 안인가?</text>
+    <text x="160" y="409" class="s">초음파 반향으로 확인</text>
+  </g>
+
+  <!-- spine arrows -->
+  <path d="M160 64V98" class="ln"/>
+  <path d="M160 152V188" class="ln"/><text x="170" y="170" class="l">아니오</text>
+  <path d="M160 242V278" class="ln"/><text x="170" y="260" class="l">아니오</text>
+  <path d="M160 332V368" class="ln"/><text x="170" y="350" class="l">지님</text>
+  <path d="M160 422V458" class="ln"/><text x="170" y="440" class="l">예</text>
+
+  <!-- side arrows -->
+  <path d="M270 126H378" class="ln"/><text x="290" y="114" class="l">예</text>
+  <path d="M270 216H378" class="ln"/><text x="290" y="204" class="l">예</text>
+  <path d="M270 306H378" class="ln"/><text x="290" y="294" class="l">지니지 않음</text>
+  <path d="M270 396H378" class="ln"/><text x="290" y="384" class="l">아니오</text>
+
+  <!-- outcomes -->
+  <rect x="380" y="104" width="290" height="44" rx="10" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="525" y="126" class="t">울리지 않음 <tspan class="s" dx="4">그 방만 1분 차단</tspan></text>
+
+  <rect x="380" y="194" width="290" height="44" rx="10" fill="#f5f3ff" stroke="#8b5cf6"/>
+  <text x="525" y="216" class="t">사용자가 고른 방식</text>
+
+  <rect x="380" y="284" width="290" height="44" rx="10" fill="#f0fdfa" stroke="#14b8a6"/>
+  <text x="525" y="306" class="t">화면 켜기 + 작은 소리</text>
+  <text x="525" y="342" class="s">판단이 불확실하면 사용자 설정 (기본: 진동)</text>
+
+  <rect x="380" y="374" width="290" height="44" rx="10" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="525" y="396" class="t">중간 진동</text>
+
+  <rect x="50" y="460" width="220" height="44" rx="10" fill="#fff7ed" stroke="#f97316"/>
+  <text x="160" y="482" class="t">중간 진동 + 작은 소리</text>
+
+  <!-- converge -->
+  <path d="M670 216H700V556" class="ln" style="marker-end:none"/>
+  <path d="M670 306H700M670 396H700" class="ln" style="marker-end:none"/>
+  <path d="M700 556V578H662" class="ln"/>
+  <path d="M160 504V556" class="ln"/>
+
+  <!-- final band -->
+  <rect x="50" y="558" width="610" height="42" rx="21" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="355" y="579" class="t">일정 중이면 소리 끄고 진동 약하게 → 폰 무음·방해 금지 적용 → <tspan class="b">알림 전달</tspan></text>
+
+  <text x="370" y="630" class="s">초안 요약 · 수동 방식은 일정 확인을 건너뜀 · 자세한 단계는 docs/decision-tree-draft.ko.md</text>
+</svg>
