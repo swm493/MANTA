@@ -2,58 +2,63 @@
 
 [한국어](decision-tree-draft.ko.md)
 
-> **Draft (2026-12-16).** This is a proposed design, not yet implemented in `app`. Logic, thresholds and wording may change after review and pilot testing.
+> **Draft (2026-12-16).** This follows the [MANTA notification flowchart in Figma](https://www.figma.com/design/3huNN2fctRpW9n1j2JFgmu/). Parts of it are not in `app` yet, and logic, thresholds and wording may change after review and pilot testing. Alert levels, sensor thresholds and differences from the current app are in the [situation alert draft](situation-alert-draft.md) (Korean).
 
 ![MANTA notification decision tree](images/decision-tree-en.png)
 
-When a notification arrives, it goes through these checks in order.
+Dashed shapes are not in the app yet or not confirmed. When another app's notification arrives, it goes through these checks in order.
 
-## Step 1: Dedupe (toggle)
-Has a notification from the same channel (for example the same KakaoTalk group chat) come through in the last minute?
-- **Yes:** cancel the notification to prevent spam.
+## Step 1: Silent notifications
+Is this a notification MANTA never alerts for, such as an ongoing status or a call?
+- **Yes:** MANTA stays silent.
 - **No:** go to step 2.
 
-## Step 2: Screen
-Is the screen on and unlocked?
-- **Yes:** visual only, since the user is using the phone.
+## Step 2: Bursts
+Is this chat already muted, or is this its 5th notification within 10 seconds?
+- **Yes:** no alert. Only that chat is muted, for 1 minute. Other chats alert as usual.
 - **No:** go to step 3.
 
-## Step 3: IMU placement
-Where is the phone?
-- **On person** (in hand, in a pocket): go to step 4.
-- **Off person** (on a table, in a bag): go to step 5.
+## Step 3: Manual mode
+Has the user selected a manual mode?
+- **Yes:** alert in the selected mode. Skip the sensors and calendar and go to step 8.
+- **No:** go to step 4.
 
-## Step 4: On person, echo check
-Is the phone in thick material, such as a thick coat pocket?
-- **Thick:** sound.
-- **Thin** (tight pants pocket, in hand): vibration.
+## Step 4: Screen (to be confirmed)
+Is the screen on and unlocked?
+- **Yes:** show only the banner, since the user is using the phone, and go to step 7.
+- **No:** go to step 5.
 
-## Step 5: Off person
-Three questions, then a lookup.
+## Step 5: Motion
+Sense for 4.3 seconds. Is the phone on the person?
+- **On person:** go to step 6a.
+- **Off person:** go to step 6b.
+- **Uncertain:** use the user's fallback mode, vibration by default, and go to step 7.
 
-**5a. Open, face down or enclosed?** (light + echo + gravity)
-- **Open:** light is above a threshold, or the echo shows no close surface.
-- **Face down:** gravity on the z-axis is negative (raw accelerometer, not linear accel), it's dark, and the echo shows one hard surface.
-- **Enclosed:** dark, with damped, close reflections (a bag or drawer).
+## Step 6: Surroundings (not implemented)
 
-**5b. Still or carried?** IMU variance over the window. Low, periodic motion while off person means a bag being carried.
+**6a. On person: ultrasound check.** Is the phone inside a pocket or bag?
+- **Yes:** medium vibration + soft sound, because vibration can go unnoticed in some pockets and bags.
+- **No** (in hand): medium vibration.
 
-**5c. Room noise.** Mic band energy sorts the room into quiet, moderate or loud, which sets the sound level.
+**6b. Off person.** Check light, noise, whether the phone is enclosed, and whether the screen faces up or down. How each result maps to an alert is undecided. The current proposal is to wake the screen and play a soft sound.
 
-| State | Action |
-|---|---|
-| Open, still (face up on a table) | Wake screen + short vibration. Add a soft sound if the room is moderate or loud. |
-| Face down, still | Vibrate, since the table amplifies it. Add sound if the room is loud. |
-| Enclosed, carried (bag while walking) | Sound scaled to room noise. |
-| Enclosed, still (bag on the floor, drawer) | Important: moderate sound. Normal: one soft chime. |
-| Signals disagree (e.g. bright light but enclosed echo) | Uncertain: user's fallback mode. |
+## Step 7: Calendar
+Is the calendar option on and an event in progress?
+- **Yes:** no sound, and light vibration at most.
+- **No:** go to step 8 unchanged.
 
-## Step 6: Calendar cap
-Every final decision is capped by the calendar, so an important meeting isn't interrupted.
+## Step 8: Phone modes
+Apply the phone's silent, vibrate and Do Not Disturb modes, then deliver the alert. This also applies to manual modes.
 
-## Escalation
-If an important alert isn't acknowledged within about 30 s, step it up one level (visual, then vibration, then soft sound, then loud), never above the calendar cap. Sensors can't tell whether the user is next to the phone or across the room, and this covers that case without guessing.
+## Earlier proposals not in the flowchart
+These were in the previous version of this document but are not in the flowchart. They may help when deciding the alerts for step 6b.
+- **Face up on a table:** wake screen + short vibration. Add a soft sound if the room is moderate or loud.
+- **Face down:** vibration. Add sound if the room is loud.
+- **Bag being carried:** sound scaled to room noise.
+- **Bag on the floor, drawer:** one soft chime, or a moderate sound for important alerts.
+- **Escalation:** if an important alert isn't acknowledged within about 30 s, step it up one level, never above the calendar cap.
 
 ## Open issues
-- The echo probe hasn't been tested on a real phone yet. Step 5a should still work from light and gravity alone if echo turns out to be noisy.
-- Current recordings don't include bag or drawer cases. A few more sessions are needed to set the step 5 thresholds.
+- Measurements must show whether ultrasound can tell when the phone is inside a pocket or bag.
+- The banner rule in step 4 needs confirming, and the alerts for step 6b need deciding.
+- Current recordings don't include bag or drawer cases. More sessions are needed to set the step 6 thresholds.
