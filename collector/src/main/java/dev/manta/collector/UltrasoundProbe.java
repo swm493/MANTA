@@ -27,7 +27,11 @@ final class UltrasoundProbe {
     private static final int SWEEP_SAMPLES = SAMPLE_RATE / 5;
     // A gradual start and end keep the sweep from producing an audible click.
     private static final int FADE_SAMPLES = SAMPLE_RATE / 50;
-    private static final double AMPLITUDE = 0.5;
+    // Just below full scale, which would overflow a 16-bit sample.
+    private static final double AMPLITUDE = 0.99;
+    // Sweep level after the notification volume. Louder volumes are turned down to it.
+    static final double TARGET_DB = -31.5;
+    private static final double SILENT_DB = -96;
     // Half a second holds the whole sweep even with about 300 ms of audio latency.
     static final int BLOCK_SAMPLES = SAMPLE_RATE / 2;
     static final int FRAME = 480;
@@ -76,8 +80,11 @@ final class UltrasoundProbe {
             boolean wasSilenced = false;
             while (read(input, block)) {
                 double[] background = bandPowers(block);
+                int volumeIndex = audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION);
+                double volumeDb = volumeDb(audio);
                 speaker.stop();
                 speaker.reloadStaticData();
+                speaker.setVolume((float) gain(volumeDb));
                 speaker.play();
                 if (!read(input, block)) {
                     break;
@@ -90,9 +97,10 @@ final class UltrasoundProbe {
                     wasSilenced = silenced;
                 }
                 if (!silenced) {
-                    double volume = (double) audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION)
+                    double volume = (double) volumeIndex
                             / audio.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION);
-                    String values = format(bandPowers(block), background) + " " + volume;
+                    String values = format(bandPowers(block), background) + " " + volume
+                            + " " + Math.min(TARGET_DB, volumeDb);
                     post(() -> listener.onEcho(timestamp, values));
                 }
                 // Let the sweep die out before the next background measurement.
@@ -113,6 +121,27 @@ final class UltrasoundProbe {
                 speaker.release();
             }
         }
+    }
+
+    /** Whether the notification volume is high enough for the sweep to reach its target level. */
+    static boolean canReachTarget(AudioManager audio) {
+        return volumeDb(audio) >= TARGET_DB;
+    }
+
+    private static double volumeDb(AudioManager audio) {
+        int index = audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION);
+        return index == 0 ? SILENT_DB : toDb(audio.getStreamVolumeDb(
+                AudioManager.STREAM_NOTIFICATION, index, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER));
+    }
+
+    /** Samsung's getStreamVolumeDb returns a linear gain up to 1, while real decibels are never above 0. */
+    static double toDb(double reported) {
+        return Math.max(SILENT_DB, reported > 0 ? 20 * Math.log10(reported) : reported);
+    }
+
+    /** Linear track gain that brings the sweep down to the target. A track cannot be louder than 1. */
+    static double gain(double volumeDb) {
+        return Math.min(1, Math.pow(10, (TARGET_DB - volumeDb) / 20));
     }
 
     private AudioTrack openSpeaker() {

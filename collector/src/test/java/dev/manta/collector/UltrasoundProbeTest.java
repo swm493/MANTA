@@ -12,10 +12,10 @@ public final class UltrasoundProbeTest {
             double[] bands = UltrasoundProbe.bandPowers(blockWithSweep(delay));
             assertEquals(UltrasoundProbe.BANDS, bands.length);
             for (int band = 0; band < bands.length; band++) {
-                // 0.5 amplitude for 200 ms of a 500 ms block, shared by ten bands.
+                // Nearly full amplitude for 200 ms of a 500 ms block, shared by ten bands.
                 // The fades and the sweep limits take 2 to 7 dB out of the first and last bands.
                 boolean edge = band == 0 || band == bands.length - 1;
-                assertEquals(edge ? -27 : -23, 10 * Math.log10(bands[band]), edge ? 5 : 2);
+                assertEquals(edge ? -21 : -17, 10 * Math.log10(bands[band]), edge ? 5 : 2);
             }
         }
     }
@@ -43,6 +43,23 @@ public final class UltrasoundProbeTest {
 
         assertEquals(1 + 2 * UltrasoundProbe.BANDS, values.length);
         assertTrue(Double.parseDouble(values[0]) > 50);
+    }
+
+    @Test
+    public void gainBringsEveryLoudEnoughVolumeToTheTarget() {
+        for (double volumeDb : new double[]{0, -9, UltrasoundProbe.TARGET_DB}) {
+            assertEquals(UltrasoundProbe.TARGET_DB,
+                    volumeDb + 20 * Math.log10(UltrasoundProbe.gain(volumeDb)), 1e-9);
+        }
+        assertEquals(1, UltrasoundProbe.gain(-40), 0);
+    }
+
+    @Test
+    public void readsVolumeAsDecibelsOrLinearGain() {
+        assertEquals(-31, UltrasoundProbe.toDb(0.028183829), 0.01);
+        assertEquals(0, UltrasoundProbe.toDb(1), 0);
+        assertEquals(-12, UltrasoundProbe.toDb(-12), 0);
+        assertEquals(-96, UltrasoundProbe.toDb(Double.NEGATIVE_INFINITY), 0);
     }
 
     private static short[] blockWithSweep(int delay) {

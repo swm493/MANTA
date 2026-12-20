@@ -173,8 +173,9 @@ public final class RecordingService extends Service implements SensorEventListen
             String fileLabel = name.replaceAll("[^\\p{L}\\p{N}_-]+", "_");
             int fileLabelEnd = fileLabel.offsetByCodePoints(0,
                     Math.min(32, fileLabel.codePointCount(0, fileLabel.length())));
-            filename = "manta_" + FILE_TIME.format(Instant.ofEpochMilli(startedEpochMs))
-                    + "_" + fileLabel.substring(0, fileLabelEnd) + ".csv";
+            // The label starts with the situation number, so files sort by situation.
+            filename = fileLabel.substring(0, fileLabelEnd) + "_"
+                    + FILE_TIME.format(Instant.ofEpochMilli(startedEpochMs)) + ".csv";
             openCsv();
 
             wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MANTA:SensorRecording");

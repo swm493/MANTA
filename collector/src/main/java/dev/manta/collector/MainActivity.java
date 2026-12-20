@@ -176,7 +176,7 @@ public final class MainActivity extends Activity {
             return;
         }
         if (ultrasound.isChecked()
-                && getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0) {
+                && !UltrasoundProbe.canReachTarget(getSystemService(AudioManager.class))) {
             status.setText(R.string.ultrasound_volume_required);
             return;
         }
