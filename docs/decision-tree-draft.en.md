@@ -41,6 +41,7 @@ For now, the app only reports that the phone is outside a pocket or bag when the
 **6a. On person: ultrasound check.** Is the phone inside a pocket or bag?
 - **Yes:** medium vibration + soft sound, because vibration can go unnoticed in some pockets and bags.
 - **No** (in hand): medium vibration.
+- **Ultrasound unavailable** (proposal): skip the check when no sound would be played anyway. Otherwise use light instead: medium vibration when it is bright, medium vibration + soft sound when it is dark.
 
 **6b. Off person.** Check light, noise, whether the phone is enclosed, and whether the screen faces up or down. How each result maps to an alert is undecided. The current proposal is to wake the screen and play a soft sound.
 
