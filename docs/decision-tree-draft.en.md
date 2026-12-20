@@ -2,9 +2,9 @@
 
 [한국어](decision-tree-draft.ko.md)
 
-> **Draft (2026-12-16).** This follows the [MANTA notification flowchart in Figma](https://www.figma.com/design/3huNN2fctRpW9n1j2JFgmu/). Parts of it are not in `app` yet, and logic, thresholds and wording may change after review and pilot testing. Alert levels, sensor thresholds and differences from the current app are in the [situation alert draft](situation-alert-draft.md) (Korean).
+> **Draft (2026-12-20).** This follows the [MANTA notification flowchart in Figma](https://www.figma.com/design/3huNN2fctRpW9n1j2JFgmu/), updated on 2026-12-20. Parts of it are not in `app` yet, and logic, thresholds and wording may change after review and pilot testing. Alert levels, sensor thresholds and differences from the current app are in the [situation alert draft](situation-alert-draft.md) (Korean).
 
-![MANTA notification decision tree](images/decision-tree-en.png)
+![MANTA notification decision tree](images/decision-tree-en.svg)
 
 Dashed shapes are not in the app yet or not confirmed. When another app's notification arrives, it goes through these checks in order.
 
@@ -29,21 +29,22 @@ Is the screen on and unlocked?
 - **No:** go to step 5.
 
 ## Step 5: Motion
-Sense for 4.3 seconds. Is the phone on the person?
-- **On person:** go to step 6a.
-- **Off person:** go to step 6b.
-- **Uncertain:** do not alert yet. Keep sensing and go to step 6a or 6b once the answer is certain. If it is still uncertain after 30 more seconds, wake the screen with medium vibration and a soft sound, and go to step 7. The limit keeps the notification from being lost.
+Sense for 4.3 seconds. Is the phone on the person? A CNN is the main method for this decision, but it is not in the app yet. The current threshold rules stay as the legacy baseline for comparison.
+- **On or off person:** go to step 6.
+- **Uncertain:** do not alert yet. Keep sensing and go to step 6 once the answer is certain. If it is still uncertain after 30 more seconds, wake the screen with medium vibration and a soft sound, and go to step 7. The limit keeps the notification from being lost.
 
-## Step 6: Surroundings (not implemented)
+## Step 6: Screen, vibration and sound (partly implemented)
 
-For now, the app only reports that the phone is outside a pocket or bag when the light is above 5 lx. This does not change the alert. In the dark the answer is unknown, and the ultrasound check is meant for that case.
+Each is decided on its own.
 
-**6a. On person: ultrasound check.** Is the phone inside a pocket or bag?
-- **Yes:** medium vibration + soft sound, because vibration can go unnoticed in some pockets and bags.
-- **No** (in hand): medium vibration.
-- **Ultrasound unavailable** (proposal): skip the check when no sound would be played anyway. Otherwise use light instead: medium vibration when it is bright, medium vibration + soft sound when it is dark.
+- **Screen:** wake it when the surroundings are dark and the phone is not inside a pocket or bag.
+- **Vibration:** on the person, it follows motion: light when still, strong when walking. Off the person, it follows room noise: light when quiet, strong when loud.
+- **Sound:** none on the person. Off the person, it follows room noise.
 
-**6b. Off person.** Check light, noise, whether the phone is enclosed, and whether the screen faces up or down. How each result maps to an alert is undecided. The current proposal is to wake the screen and play a soft sound.
+Two parts are missing from the current app.
+
+- **Inside or outside:** the app cannot tell them apart in the dark. It wakes the screen at 5 lx or less when the phone is off the person, and never when it is on the person. The plan is for the CNN from step 5 to decide this from light, motion and ultrasound together.
+- **Room noise:** the app does not use the microphone, so off the person it always uses medium vibration and a soft sound.
 
 ## Step 7: Calendar
 Is the calendar option on and an event in progress?
@@ -54,7 +55,7 @@ Is the calendar option on and an event in progress?
 For apps left to MANTA, drop any method the user turned off: waking the screen, vibration or sound. Then apply the phone's silent, vibrate and Do Not Disturb modes and deliver the alert. The phone modes also apply to apps not left to MANTA.
 
 ## Earlier proposals not in the flowchart
-These were in the previous version of this document but are not in the flowchart. They may help when deciding the alerts for step 6b.
+These were in the previous version of this document but are not in the flowchart. They are kept for reference.
 - **Face up on a table:** wake screen + short vibration. Add a soft sound if the room is moderate or loud.
 - **Face down:** vibration. Add sound if the room is loud.
 - **Bag being carried:** sound scaled to room noise.
@@ -62,6 +63,7 @@ These were in the previous version of this document but are not in the flowchart
 - **Escalation:** if an important alert isn't acknowledged within about 30 s, step it up one level, never above the calendar cap.
 
 ## Open issues
-- Measurements must show whether ultrasound can tell when the phone is inside a pocket or bag.
-- The banner rule in step 4 needs confirming, and the alerts for step 6b need deciding.
+- The CNN must be trained and its performance compared with the legacy rules.
+- Measurements must show whether ultrasound helps tell when the phone is inside a pocket or bag.
+- The banner rule in step 4 needs confirming, and the room noise thresholds need deciding.
 - Current recordings don't include bag or drawer cases. More sessions are needed to set the step 6 thresholds.
