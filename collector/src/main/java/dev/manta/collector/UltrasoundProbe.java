@@ -13,11 +13,12 @@ import android.os.Handler;
 import android.os.SystemClock;
 import android.util.Log;
 
-/** Plays a quiet 20-22 kHz sweep every two seconds and measures how much of it reaches the microphone. */
+/** Plays a quiet 20-22 kHz sweep every two seconds and measures its echo and the sound just before it. */
 final class UltrasoundProbe {
     interface Listener {
         void onStatus(String status);
         void onEcho(long timestampNs, String values);
+        void onLevel(long timestampNs, AudioSpectrum.Bands bands);
     }
 
     static final int SAMPLE_RATE = 48_000;
@@ -77,9 +78,12 @@ final class UltrasoundProbe {
             report("registered");
 
             short[] block = new short[BLOCK_SAMPLES];
+            AudioSpectrum spectrum = new AudioSpectrum(SAMPLE_RATE, BLOCK_SAMPLES);
             boolean wasSilenced = false;
             while (read(input, block)) {
+                long levelTimestamp = SystemClock.elapsedRealtimeNanos();
                 double[] background = bandPowers(block);
+                AudioSpectrum.Bands level = spectrum.analyze(block);
                 int volumeIndex = audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION);
                 double volumeDb = volumeDb(audio);
                 speaker.stop();
@@ -101,7 +105,10 @@ final class UltrasoundProbe {
                             / audio.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION);
                     String values = format(bandPowers(block), background) + " " + volume
                             + " " + Math.min(TARGET_DB, volumeDb);
-                    post(() -> listener.onEcho(timestamp, values));
+                    post(() -> {
+                        listener.onLevel(levelTimestamp, level);
+                        listener.onEcho(timestamp, values);
+                    });
                 }
                 // Let the sweep die out before the next background measurement.
                 if (!read(input, block) || !read(input, block)) {

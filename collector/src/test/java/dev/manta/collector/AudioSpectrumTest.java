@@ -49,6 +49,22 @@ public final class AudioSpectrumTest {
                 new AudioSpectrum().analyze(samples));
     }
 
+    @Test
+    public void measuresAudibleSoundInTheUltrasoundRecording() {
+        short[] samples = new short[UltrasoundProbe.BLOCK_SAMPLES];
+        for (int i = 0; i < samples.length; i++) {
+            double angle = 2 * Math.PI * i / UltrasoundProbe.SAMPLE_RATE;
+            samples[i] = (short) Math.round(8192 * Math.sin(1_000 * angle) + 8192 * Math.sin(21_000 * angle));
+        }
+        AudioSpectrum.Bands bands =
+                new AudioSpectrum(UltrasoundProbe.SAMPLE_RATE, samples.length).analyze(samples);
+
+        assertTrue(bands.lowDbfs() < -70);
+        assertEquals(-15.0515, bands.midDbfs(), 0.01);
+        assertTrue(bands.highDbfs() < -70);
+        assertEquals(-15.0515, bands.totalDbfs(), 0.01);
+    }
+
     private static short[] tones(int... frequencies) {
         short[] samples = new short[AudioSpectrum.SAMPLE_RATE];
         for (int i = 0; i < samples.length; i++) {

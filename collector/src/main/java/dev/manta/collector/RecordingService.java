@@ -243,7 +243,7 @@ public final class RecordingService extends Service implements SensorEventListen
             return;
         }
         if (useUltrasound) {
-            // Replaces the sound level: a 16 kHz client could make Android open the input without ultrasound.
+            // The probe also measures sound: a 16 kHz client could make Android open the input without ultrasound.
             ultrasound = new UltrasoundProbe(getSystemService(AudioManager.class), handler,
                     new UltrasoundProbe.Listener() {
                         @Override
@@ -264,6 +264,11 @@ public final class RecordingService extends Service implements SensorEventListen
                                 fail(R.string.write_error, failure);
                             }
                         }
+
+                        @Override
+                        public void onLevel(long timestampNs, AudioSpectrum.Bands bands) {
+                            recordLevel(timestampNs, bands.totalDbfs(), bands);
+                        }
                     });
             ultrasound.start();
             return;
@@ -276,19 +281,23 @@ public final class RecordingService extends Service implements SensorEventListen
 
             @Override
             public void onLevel(long timestampNs, double dbfs, AudioSpectrum.Bands bands) {
-                if (!recording) {
-                    return;
-                }
-                try {
-                    writeRow(timestampNs, "sample", MICROPHONE_COLUMNS, "", Double.toString(dbfs));
-                    String values = bands.lowDbfs() + " " + bands.midDbfs() + " " + bands.highDbfs();
-                    writeRow(timestampNs, "sample", MICROPHONE_BAND_COLUMNS, "", values);
-                } catch (IOException failure) {
-                    fail(R.string.write_error, failure);
-                }
+                recordLevel(timestampNs, dbfs, bands);
             }
         });
         microphone.start();
+    }
+
+    private void recordLevel(long timestampNs, double dbfs, AudioSpectrum.Bands bands) {
+        if (!recording) {
+            return;
+        }
+        try {
+            writeRow(timestampNs, "sample", MICROPHONE_COLUMNS, "", Double.toString(dbfs));
+            String values = bands.lowDbfs() + " " + bands.midDbfs() + " " + bands.highDbfs();
+            writeRow(timestampNs, "sample", MICROPHONE_BAND_COLUMNS, "", values);
+        } catch (IOException failure) {
+            fail(R.string.write_error, failure);
+        }
     }
 
     private void updateMicrophoneStatus(String event) {
@@ -311,9 +320,10 @@ public final class RecordingService extends Service implements SensorEventListen
     private void recordMicrophoneStatus(String event) {
         if (useUltrasound) {
             recordStatus(event, ULTRASOUND_COLUMNS);
-            return;
         }
-        recordStatus(event, MICROPHONE_COLUMNS);
+        if (recording) {
+            recordStatus(event, MICROPHONE_COLUMNS);
+        }
         if (recording) {
             recordStatus(event, MICROPHONE_BAND_COLUMNS);
         }
