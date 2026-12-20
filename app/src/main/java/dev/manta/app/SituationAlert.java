@@ -131,7 +131,8 @@ final class SituationAlert implements SensorEventListener {
         if (meeting) {
             situationName = context.getString(R.string.during_meeting, situationName);
         }
-        Alert chosen = AlertPolicy.choose(situation, meeting).using(methods);
+        Alert chosen = AlertPolicy.choose(situation, estimator.moving(), estimator.dark(), meeting)
+                .using(methods);
         wakeLock.acquire(OUTPUT_MS + 5_000);
         int ringer = context.getSystemService(AudioManager.class).getRingerMode();
         int filter = context.getSystemService(NotificationManager.class).getCurrentInterruptionFilter();
@@ -223,6 +224,8 @@ final class SituationAlert implements SensorEventListener {
             case 1 -> VibrationEffect.createOneShot(150, 80);
             case 2 -> VibrationEffect.createWaveform(
                     new long[]{250, 150, 250}, new int[]{160, 0, 160}, -1);
+            case 3 -> VibrationEffect.createWaveform(
+                    new long[]{400, 150, 400, 150, 400}, new int[]{255, 0, 255, 0, 255}, -1);
             default -> null;
         };
         if (effect != null) {

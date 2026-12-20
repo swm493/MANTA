@@ -42,6 +42,16 @@ final class SituationEstimator {
         return lux > DARK_LUX;
     }
 
+    /** False also when there is no light reading. */
+    boolean dark() {
+        return lux <= DARK_LUX;
+    }
+
+    /** Whether the samples behind the last estimate show walking or similar movement. */
+    boolean moving() {
+        return Math.sqrt(mean(acceleration)) >= MOVING_ACCELERATION;
+    }
+
     Situation estimate(long nowNs) {
         trim(acceleration, nowNs);
         trim(rotation, nowNs);
@@ -49,7 +59,7 @@ final class SituationEstimator {
             return Situation.UNCERTAIN;
         }
         double rotationRms = Math.sqrt(mean(rotation));
-        if (Math.sqrt(mean(acceleration)) >= MOVING_ACCELERATION) {
+        if (moving()) {
             return rotationRms < SHAKING_ROTATION ? Situation.ON_BODY : Situation.UNCERTAIN;
         }
         if (rotationRms < RESTING_ROTATION) {

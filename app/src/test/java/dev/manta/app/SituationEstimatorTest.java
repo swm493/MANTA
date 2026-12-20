@@ -46,6 +46,23 @@ public final class SituationEstimatorTest {
     }
 
     @Test
+    public void onlyAReadingOfDimLightCountsAsDark() {
+        SituationEstimator estimator = new SituationEstimator();
+        assertFalse(estimator.dark());
+        estimator.setLight(5);
+        assertTrue(estimator.dark());
+        estimator.setLight(12);
+        assertFalse(estimator.dark());
+    }
+
+    @Test
+    public void walkingCountsAsMovingButHoldingDoesNot() {
+        assertTrue(fill(200, 5, 2).moving());
+        assertFalse(fill(200, .02f, .013f).moving());
+        assertFalse(new SituationEstimator().moving());
+    }
+
+    @Test
     public void missingReadingsAreUncertain() {
         assertEquals(Situation.UNCERTAIN, new SituationEstimator().estimate(0));
         SituationEstimator sparse = fill(SituationEstimator.MIN_SAMPLES - 1, 5, 2);

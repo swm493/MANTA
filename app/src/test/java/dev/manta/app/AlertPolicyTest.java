@@ -11,26 +11,31 @@ import static org.junit.Assert.assertEquals;
 public final class AlertPolicyTest {
     @Test
     public void automaticModeFollowsTheAlertTable() {
-        check(Situation.LOOKING, new Alert(0, 0, Visual.BANNER));
-        check(Situation.ON_BODY, new Alert(2, 0, Visual.NONE));
-        check(Situation.AWAY_FROM_BODY, new Alert(0, 1, Visual.WAKE_SCREEN));
-        check(Situation.UNCERTAIN, new Alert(2, 1, Visual.WAKE_SCREEN));
+        for (boolean moving : new boolean[]{false, true}) {
+            for (boolean dark : new boolean[]{false, true}) {
+                check(Situation.LOOKING, moving, dark, new Alert(0, 0, Visual.BANNER));
+                check(Situation.ON_BODY, moving, dark, new Alert(moving ? 3 : 1, 0, Visual.NONE));
+                check(Situation.AWAY_FROM_BODY, moving, dark,
+                        new Alert(2, 1, dark ? Visual.WAKE_SCREEN : Visual.NONE));
+                check(Situation.UNCERTAIN, moving, dark, new Alert(2, 1, Visual.WAKE_SCREEN));
+            }
+        }
     }
 
-    private static void check(Situation situation, Alert expected) {
-        assertEquals(expected, AlertPolicy.choose(situation, false));
+    private static void check(Situation situation, boolean moving, boolean dark, Alert expected) {
+        assertEquals(expected, AlertPolicy.choose(situation, moving, dark, false));
     }
 
     @Test
     public void meetingsAllowNoSoundAndOnlyWeakVibration() {
         assertEquals(new Alert(0, 0, Visual.BANNER), meeting(Situation.LOOKING));
         assertEquals(new Alert(1, 0, Visual.NONE), meeting(Situation.ON_BODY));
-        assertEquals(new Alert(0, 0, Visual.WAKE_SCREEN), meeting(Situation.AWAY_FROM_BODY));
+        assertEquals(new Alert(1, 0, Visual.WAKE_SCREEN), meeting(Situation.AWAY_FROM_BODY));
         assertEquals(new Alert(1, 0, Visual.WAKE_SCREEN), meeting(Situation.UNCERTAIN));
     }
 
     private static Alert meeting(Situation situation) {
-        return AlertPolicy.choose(situation, true);
+        return AlertPolicy.choose(situation, true, true, true);
     }
 
     @Test

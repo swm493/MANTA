@@ -47,6 +47,7 @@
         <item>없음</item>
         <item>약</item>
         <item>중</item>
+        <item>강</item>
     </string-array>
     <string-array name="sound_levels">
         <item>없음</item>
