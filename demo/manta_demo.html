@@ -56,6 +56,7 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) clamp(70px,9vw,150px) m
 .plot .limit{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:3 6}
 .plot .window{fill:var(--accent);fill-opacity:.09;stroke:none}
 .plot .other{color:#aab0bc}.plot .lead{color:var(--accent);stroke-width:4}
+.plot .link{stroke-width:1.5;stroke-opacity:.45}.plot .dot{stroke-width:2.5}
 .plot .sensor{color:var(--ink);stroke-width:2}
 .tag{position:absolute;right:0;display:flex;align-items:center;gap:6px;width:92px;transform:translateY(-50%);font-weight:600}
 .tag.lead{color:var(--accent)}
@@ -112,6 +113,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
   <symbol id="motion" viewBox="0 0 24 24"><path d="M2 12h4l3-8 5 16 3-8h5"/></symbol>
   <symbol id="turn" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v4.500h-4.500"/></symbol>
   <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21q0-7 8-7t8 7"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/></symbol>
   <symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
 </svg>
 
@@ -126,7 +128,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 </main>
 <section id="analysis">
   <div class="panel"><div class="row"><h2>센서</h2><div class="row" id="readings"></div></div><div class="plot" id="sensors" role="img" aria-label="움직임과 회전 파형"></div></div>
-  <div class="panel"><div class="row"><h2>CNN 판단</h2></div><div class="plot" id="chances" role="img" aria-label="시간에 따른 상황별 확률"></div></div>
+  <div class="panel"><div class="row"><h2>CNN 판단</h2><span id="unrecorded" hidden>80%가 안 된 확인은 기록 없음</span></div><div class="plot" id="chances" role="img" aria-label="앱이 확인한 순간의 상황별 확률"></div></div>
 </section>
 <footer>
   <div id="history" aria-label="지난 알림"></div>
@@ -146,7 +148,7 @@ let events = [];
 let addresses = [];
 let online = false;
 let live = null;
-/** What the CNN read and answered since sensing started. */
+/** What the CNN read since sensing started, and its answer each time the app checked it. */
 const newTrace = (start = 0, length = 0) => ({start, length, end: 0, window: 0, chances: [], acceleration: [], rotation: []});
 let current = newTrace();
 /** The past alert that was clicked, or null to follow the newest one. */
@@ -204,11 +206,26 @@ function renderPlace(event, chances) {
   if (key && chances) $('place').append(el('b', percent(chances[key])));
 }
 
+/** In a pocket the phone vibrates first. Its sound counts only once the phone reports that it played. */
+function settleSound(event, all) {
+  if (event.kind === 'decided' && event.soundWaits) {
+    event.lateSound = event.alert.sound;
+    event.alert.sound = 0;
+  } else if (event.kind === 'sound') {
+    for (const alert of all.filter(item => item.lateSound && item.rang === undefined && item.at <= event.at)) {
+      alert.rang = event.rang;
+      if (event.rang) alert.alert.sound = alert.lateSound;
+    }
+  }
+}
+
 function follow(event) {
   if (event.kind === 'sensing') {
     current = newTrace(event.at, event.sensingMs);
   } else if (event.kind === 'judging' && !current.end) {
-    current.chances.push({at: event.at, ...event});
+    if (event.checked) current.chances.push({at: event.at, ...event.checked});
+    // Older apps sent answers made only for drawing and none of their failed checks.
+    if ('held' in event) current.unrecorded = true;
     if (!event.accelerations) return;
     // Each event holds the whole window that the CNN read, so it replaces the part already drawn.
     const step = 1_000 / event.rateHz;
@@ -274,6 +291,7 @@ function drawCharts() {
   });
   $('sensors').replaceChildren(sensors.svg);
 
+  $('unrecorded').hidden = !trace.unrecorded;
   const cnn = frame($('chances'), 108);
   const y = share => 6 + (cnn.floor - 6) * (1 - share);
   const latest = trace.chances.at(-1);
@@ -284,10 +302,14 @@ function drawCharts() {
   const lines = JUDGED.map(id => ({id, key: PLACES[id][1]})).map(line => ({...line, share: latest?.[line.key] ?? 0}))
     .sort((a, b) => a.share - b.share);
   const lead = latest && lines.at(-1).id;
+  // Only the moments when the app checked. A filled dot passed the limit and a ring did not.
   for (const {id, key} of lines) {
     const className = id === lead ? 'lead' : 'other';
-    cnn.svg.append(path(trace.chances, cnn.x, point => y(point[key]), className));
-    if (latest) cnn.svg.append(shape('circle', {class: className, cx: cnn.x(latest.at), cy: y(latest[key]), r: id === lead ? 5 : 3, fill: 'currentColor'}));
+    cnn.svg.append(path(trace.chances, cnn.x, point => y(point[key]), `${className} link`));
+    for (const point of trace.chances) {
+      cnn.svg.append(shape('circle', {class: `${className} dot`, cx: cnn.x(point.at), cy: y(point[key]), r: id === lead ? 6 : 4,
+        fill: point[key] >= sure ? 'currentColor' : '#fff'}));
+    }
   }
   // Spread the labels from the bottom up so that they do not overlap, then push back what went over the top.
   const GAP = 31;
@@ -310,6 +332,7 @@ function reasons(event, bit) {
   if (event.meeting && bit) list.push(['calendar', '일정 중']);
   if (event.ringer === 0 && bit) list.push(['mute', '무음 모드']);
   if (event.ringer === 1 && bit === 2) list.push(['vibration', '진동 모드']);
+  if (event.lateSound && !event.rang && bit === 2) list.push(event.rang === false ? ['screen', '폰을 집어 들어 소리 안 냄'] : ['clock', '반응을 기다리는 중']);
   return list;
 }
 
@@ -447,21 +470,26 @@ addEventListener('resize', drawCharts);
 addEventListener('keydown', event => event.key === 'Escape' && pick(null));
 $('back').onclick = () => pick(null);
 
+const lastCheck = () => current.end ? null : current.chances.at(-1);
 const stream = new EventSource('/api/stream');
 stream.addEventListener('start', message => {
   ({addresses, events} = JSON.parse(message.data));
   online = true;
   picked = null;
-  events.forEach(follow);
-  live = events.at(-1)?.kind === 'judging' ? events.at(-1) : null;
-  events = events.filter(event => event.kind !== 'judging');
+  events.forEach(event => {
+    settleSound(event, events);
+    follow(event);
+  });
+  live = lastCheck();
+  events = events.filter(event => event.kind !== 'judging' && event.kind !== 'sound');
   render();
 });
 stream.addEventListener('manta', message => {
   const event = JSON.parse(message.data);
+  settleSound(event, events);
   follow(event);
-  live = event.kind === 'judging' ? event : null;
-  if (!live) {
+  live = lastCheck();
+  if (event.kind !== 'judging' && event.kind !== 'sound') {
     events.push(event);
     picked = null; // A new alert takes the screen back.
   }

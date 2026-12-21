@@ -24,6 +24,7 @@
     <string name="calendar_permission_required">캘린더 권한이 없어 일정 규칙을 사용하지 않습니다.</string>
     <string name="result">상황: %1$s\n진동 %2$s · 소리 %3$s · 시각 %4$s</string>
     <string name="during_meeting">%1$s, 캘린더 일정 중</string>
+    <string name="sound_waits">소리는 %1$d초 안에 화면을 켜지 않으면 냅니다.</string>
     <string name="chances">CNN: 지님 %1$d%% · 떨어짐·밖 %2$d%% · 떨어짐·안 %3$d%%</string>
     <string name="noise">주변 소리 %1$.1f dBFS</string>
     <string name="noise_unknown">주변 소리: 재지 못해 중간으로 봄 (마이크를 허용했다면 MANTA를 한 번 여세요)</string>

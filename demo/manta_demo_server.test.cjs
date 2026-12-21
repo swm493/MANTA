@@ -25,6 +25,8 @@ test('passes a decision to the page, live and after a reload', async () => {
   assert.match(await read(live), /event: start/);
   assert.equal((await post('{"kind":"decided","source":"카카오톡","situation":"ON_BODY"}')).status, 204);
   assert.match(await read(live), /event: manta\ndata: .*카카오톡/);
+  assert.equal((await post('{"kind":"sound","source":"","rang":false}')).status, 204);
+  assert.match(await read(live), /"rang":false/);
   const reloaded = (await fetch(`${origin}/api/stream`)).body.getReader();
   assert.match(await read(reloaded), /event: start\ndata: .*카카오톡/);
 });

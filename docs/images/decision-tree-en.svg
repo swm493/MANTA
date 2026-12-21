@@ -28,7 +28,7 @@
 <path d="M440 445 L440 481" class="p a"/>
 <text x="466" y="463" class="l">No</text>
 <polygon points="305.0,507 320.0,481.0 560.0,481.0 575.0,507 560.0,533.0 320.0,533.0" class="q"/>
-<text x="440" y="497.5" class="">Sensors (4 s):</text>
+<text x="440" y="497.5" class="">Sensors (1.5 s):</text>
 <text x="440" y="516.5" class="">where is the phone?</text>
 <path d="M575.0 155 L995 155" class="p a"/>
 <text x="601.0" y="143" class="l">No</text>
@@ -61,7 +61,7 @@
 <rect x="20.0" y="586.0" width="200" height="68" rx="7" class="o"/>
 <text x="120" y="601.0" class="">Keep sensing</text>
 <text x="120" y="620.0" class="">after 30 s: screen +</text>
-<text x="120" y="639.0" class="">medium + soft sound</text>
+<text x="120" y="639.0" class="">60% vib., 30% sound</text>
 <path d="M360 559 L360 586" class="p a"/>
 <text x="368" y="574" class="n2">Held (hand)</text>
 <rect x="245.0" y="586.0" width="230" height="68" rx="7" class="o"/>
@@ -77,8 +77,8 @@
 <path d="M860 559 L860 586" class="p a"/>
 <text x="868" y="574" class="n2">Away, inside (pocket, bag)</text>
 <rect x="750.0" y="586.0" width="220" height="68" rx="7" class="o"/>
-<text x="860" y="601.0" class="">Loud sound + vibration</text>
-<text x="860" y="620.0" class="">(70% sound)</text>
+<text x="860" y="601.0" class="">100% vibration, then after 3 s</text>
+<text x="860" y="620.0" class="">70% sound if screen is off</text>
 <text x="860" y="639.0" class="">screen stays off</text>
 <path d="M20 620 L8 620 L8 470 L440 470" class="p"/>
 <path d="M440 470 L440 481" class="p a"/>

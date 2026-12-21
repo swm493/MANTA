@@ -9,6 +9,8 @@ import dev.manta.app.AlertPolicy.Situation;
 import dev.manta.app.AlertPolicy.Visual;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public final class AlertPolicyTest {
     private static final double UNKNOWN = Double.NaN;
@@ -83,6 +85,17 @@ public final class AlertPolicyTest {
     }
 
     @Test
+    public void onlyAPocketWithItsScreenOffWaitsToRing() {
+        Alert inside = AlertPolicy.choose(Situation.INSIDE, 0, UNKNOWN, true, false);
+        assertTrue(AlertPolicy.soundWaits(Situation.INSIDE, inside, false));
+        assertFalse(AlertPolicy.soundWaits(Situation.INSIDE, inside, true));
+        assertFalse(AlertPolicy.soundWaits(Situation.INSIDE, inside.using(AlertPolicy.SOUND), false));
+        assertFalse(AlertPolicy.soundWaits(Situation.INSIDE, meeting(Situation.INSIDE), false));
+        assertFalse(AlertPolicy.soundWaits(Situation.OUTSIDE,
+                AlertPolicy.choose(Situation.OUTSIDE, 0, UNKNOWN, true, false), false));
+    }
+
+    @Test
     public void methodsTurnedOffAreDropped() {
         Alert full = new Alert(0.6, 0.3, Visual.WAKE_SCREEN);
         assertEquals(full, full.using(AlertPolicy.ALL_METHODS));
@@ -99,6 +112,15 @@ public final class AlertPolicyTest {
         assertEquals(new Alert(0, 0, Visual.WAKE_SCREEN), loud.limitedBy(false, true, false));
         assertEquals(new Alert(0.6, 0, Visual.WAKE_SCREEN), loud.limitedBy(false, false, true));
         assertEquals(loud, loud.limitedBy(false, false, false));
+    }
+
+    @Test
+    public void volumeIsInDecibelsOnEveryPhone() {
+        assertEquals(-20, AlertPolicy.volumeDecibels(7, 0.1), 1e-9); // Samsung reports a linear gain.
+        assertEquals(-20, AlertPolicy.volumeDecibels(7, -20), 1e-9);
+        assertEquals(0, AlertPolicy.volumeDecibels(15, 1), 1e-9);
+        assertEquals(-96, AlertPolicy.volumeDecibels(0, 0), 1e-9);
+        assertEquals(-96, AlertPolicy.volumeDecibels(0, Double.NEGATIVE_INFINITY), 1e-9);
     }
 
     @Test

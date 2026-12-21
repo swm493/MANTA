@@ -21,8 +21,8 @@ public final class NotificationCatcher extends NotificationListenerService {
     // The CNN and AmbientSound need one second of readings; the margin covers the start-up of both.
     private static final long SENSING_MS = 1_500;
 
-    /** What MANTA stays silent for: group summaries and ongoing status such as music or downloads. */
-    private static final int NEVER_ALERTED = Notification.FLAG_GROUP_SUMMARY | Notification.FLAG_ONGOING_EVENT
+    /** What MANTA stays silent for: ongoing status such as music or downloads. */
+    private static final int NEVER_ALERTED = Notification.FLAG_ONGOING_EVENT
             | Notification.FLAG_FOREGROUND_SERVICE;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -69,11 +69,9 @@ public final class NotificationCatcher extends NotificationListenerService {
         Notification notification = posted.getNotification();
         int methods = apps.methods(posted.getPackageName());
         if (methods == AppSettings.PHONE_DEFAULT) {
-            if (groupAllowsAlert(notification)) {
-                alert.playPhoneDefault(ranking.getChannel());
-                report(posted.getPackageName(), getString(R.string.phone_default));
-                demo("phone_default", posted.getPackageName(), Map.of());
-            }
+            alert.playPhoneDefault(ranking.getChannel());
+            report(posted.getPackageName(), getString(R.string.phone_default));
+            demo("phone_default", posted.getPackageName(), Map.of());
             return;
         }
         if ((notification.flags & NEVER_ALERTED) != 0) {
@@ -124,6 +122,7 @@ public final class NotificationCatcher extends NotificationListenerService {
         if (posted.getPackageName().equals(getPackageName())
                 || update && (notification.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0
                 || Notification.CATEGORY_CALL.equals(notification.category)
+                || !groupAllowsAlert(notification.getGroup(), notification.flags, notification.getGroupAlertBehavior())
                 || !ranking.matchesInterruptionFilter()) {
             return false;
         }
@@ -131,11 +130,14 @@ public final class NotificationCatcher extends NotificationListenerService {
         return ranking.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT;
     }
 
-    /** In a group, the phone alerts for either the summary or the other notifications if the app asks it to. */
-    private static boolean groupAllowsAlert(Notification notification) {
-        boolean summary = (notification.flags & Notification.FLAG_GROUP_SUMMARY) != 0;
-        boolean summaryAlerts = notification.getGroupAlertBehavior() == Notification.GROUP_ALERT_SUMMARY;
-        return notification.getGroup() == null || summary == summaryAlerts;
+    /**
+     * In a group, the phone alerts for either the summary or the other notifications if the app asks it to.
+     * NotificationCompat.setSilent relies on this: it leaves the alert to a summary that never comes.
+     */
+    static boolean groupAllowsAlert(String group, int flags, int groupAlertBehavior) {
+        boolean summary = (flags & Notification.FLAG_GROUP_SUMMARY) != 0;
+        boolean summaryAlerts = groupAlertBehavior == Notification.GROUP_ALERT_SUMMARY;
+        return group == null || summary == summaryAlerts;
     }
 
     private void report(String source, String summary) {

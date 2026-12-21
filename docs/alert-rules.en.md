@@ -7,7 +7,7 @@
 ## Status
 
 - Picks the screen, vibration and sound separately for each notification from another app.
-- A CNN judges where the phone is and decides the alert in `app` (2026-12-21). It reads the last second of linear acceleration and rotation plus the light level, and must be at least 80% sure. The legacy threshold rules are not in `app`; they are kept in `MANTA_Analysis/manta_compare.py` to compare performance.
+- A CNN judges where the phone is and decides the alert in `app` (2026-12-21). It reads the last second of linear acceleration and rotation plus the light level and how far the screen faces up or down, and must be at least 80% sure. The legacy threshold rules are not in `app`; they are kept in `MANTA_Analysis/manta_compare.py` to compare performance.
 - The first CNN comparison was run on a PC on 2026-12-20. It is an interim result from too few sessions; numbers are in the "CNN 비교 결과" sheet of `측정_데이터_목록.xlsx`.
 
 ## Outcomes and alerts
@@ -19,8 +19,10 @@
 | Looking at the phone | Screen on and unlocked | Banner | - | - | Yes, to be confirmed |
 | Carried | Held in the hand, still or walking | Wake when dark | 30-100%, stronger with more motion | - | Yes |
 | Away, outside | Desk, stand, face down | Wake when dark | 30-100%, stronger in louder rooms | 5-40%, louder in louder rooms | Yes |
-| Away, inside | Pocket, bag (worn or put down), hung coat | - | 100%, not relied on | 70%, louder than away outside | Yes |
+| Away, inside | Pocket, bag (worn or put down), hung coat | - | 100%, not relied on | 70%, louder than away outside, 3 s after the vibration starts unless the screen is on by then | Yes |
 | Still uncertain after 30 s | The CNN stays below 80% sure, or too few samples | Wake | 60% | 30% | Yes |
+
+Away inside vibrates first and rings 3 s later only if the screen is still off (2026-12-21), because a hand in the dark is easily taken for a pocket. It rings at once if the screen was already on or vibration is not available.
 
 Levels are continuous, not steps (2026-12-21). Vibration is a share of the strongest amplitude, and sound a share of the user's notification volume. Motion runs from 0.5 to 3.5 m/s² RMS and room noise from -65 to -40 dBFS; the noisy end is a guess, and both need more recordings. Without a noise reading, away outside uses the middle: 65% vibration and 23% sound. Only the loudness is used; nothing is recorded to storage. Android blocks the microphone for apps that are not on screen, so MANTA keeps a permanent notification while notification access and the microphone are allowed. Open the app once after a reboot or an update.
 

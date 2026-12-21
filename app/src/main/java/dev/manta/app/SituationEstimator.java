@@ -19,6 +19,7 @@ final class SituationEstimator {
     private final ArrayDeque<Sample> rotation = new ArrayDeque<>();
     // Light reports only changes, so the latest value stays valid between events.
     private double lux = Double.NaN;
+    private double facing = Double.NaN;
 
     void addAcceleration(long timeNs, float[] values) {
         add(acceleration, timeNs, values);
@@ -30,6 +31,15 @@ final class SituationEstimator {
 
     void setLight(float value) {
         lux = value;
+    }
+
+    void setGravity(float[] values) {
+        facing = values[2] / 9.81; // As in manta_compare.py.
+    }
+
+    /** From 1 when the screen faces straight up to -1 when it faces straight down. NaN without a reading. */
+    double facing() {
+        return facing;
     }
 
     /** True also when there is no light reading, so that the screen wakes. */

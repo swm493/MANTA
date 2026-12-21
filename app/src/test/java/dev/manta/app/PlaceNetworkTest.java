@@ -29,7 +29,7 @@ public final class PlaceNetworkTest {
                         axis[t] = samples.readFloat();
                     }
                 }
-                Chances chances = network.judge(motion, samples.readFloat());
+                Chances chances = network.judge(motion, samples.readFloat(), samples.readFloat());
                 double skin = samples.readFloat();
                 double inside = samples.readFloat();
                 assertEquals(skin, chances.held(), 1e-3);

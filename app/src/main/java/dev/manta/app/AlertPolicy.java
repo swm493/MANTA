@@ -26,6 +26,8 @@ final class AlertPolicy {
     private static final double QUIET_DBFS = -65;
     private static final double NOISY_DBFS = -40;
 
+    private static final double MUTED_DECIBELS = -96;
+
     /**
      * Vibration is the share of the strongest amplitude, and sound the share of the user's notification volume.
      * 0 is off.
@@ -67,6 +69,15 @@ final class AlertPolicy {
         return meeting ? new Alert(Math.min(alert.vibration(), WEAK), 0, alert.visual()) : alert;
     }
 
+    /**
+     * Whether to vibrate first and ring only if nobody turns the screen on. A hand in the dark is easily taken for a
+     * pocket, and this keeps the phone quiet for whoever is holding it (2026-12-21). A screen that is already on
+     * cannot show a reaction, and without vibration there is nothing to react to.
+     */
+    static boolean soundWaits(Situation situation, Alert alert, boolean screenOn) {
+        return situation == Situation.INSIDE && alert.sound() > 0 && alert.vibration() > 0 && !screenOn;
+    }
+
     /** Where the value lies from low (0) to high (1). Halfway if unknown. */
     private static double share(double value, double low, double high) {
         return Double.isNaN(value) ? 0.5 : Math.max(0, Math.min(1, (value - low) / (high - low)));
@@ -76,4 +87,11 @@ final class AlertPolicy {
         return low + share * (high - low);
     }
 
+    /** Samsung's getStreamVolumeDb returns a linear gain up to 1, while real decibels are never above 0. */
+    static double volumeDecibels(int index, double reported) {
+        if (index == 0) {
+            return MUTED_DECIBELS;
+        }
+        return Math.max(MUTED_DECIBELS, reported > 0 ? 20 * Math.log10(reported) : reported);
+    }
 }

@@ -29,7 +29,7 @@
 <path d="M440 445 L440 481" class="p a"/>
 <text x="466" y="463" class="l">아니오</text>
 <polygon points="305.0,507 320.0,481.0 560.0,481.0 575.0,507 560.0,533.0 320.0,533.0" class="q"/>
-<text x="440" y="497.5" class="">센서 (4초 감지):</text>
+<text x="440" y="497.5" class="">센서 (1.5초 감지):</text>
 <text x="440" y="516.5" class="">폰이 어디에 있나?</text>
 <path d="M575.0 155 L995 155" class="p a"/>
 <text x="601.0" y="143" class="l">아니오</text>
@@ -62,25 +62,25 @@
 <rect x="20.0" y="586.0" width="200" height="68" rx="7" class="o"/>
 <text x="120" y="601.0" class="">계속 감지</text>
 <text x="120" y="620.0" class="">30초 뒤엔 화면 +</text>
-<text x="120" y="639.0" class="">중간 진동 + 작은 소리</text>
+<text x="120" y="639.0" class="">진동 60%, 소리 30%</text>
 <path d="M360 559 L360 586" class="p a"/>
 <text x="368" y="574" class="n2">지님 (손)</text>
 <rect x="245.0" y="586.0" width="230" height="68" rx="7" class="o"/>
 <text x="360" y="601.0" class="">움직임에 맞춘 진동</text>
-<text x="360" y="620.0" class="">(많이 움직일수록 세게)</text>
+<text x="360" y="620.0" class="">(움직일수록 세게, 30~100%)</text>
 <text x="360" y="639.0" class="">소리 없음, 어두우면 화면</text>
 <path d="M610 559 L610 586" class="p a"/>
 <text x="618" y="574" class="n2">떨어짐·밖 (책상)</text>
 <rect x="490.0" y="586.0" width="240" height="68" rx="7" class="o"/>
 <text x="610" y="601.0" class="">주변 소리에 맞춘 진동 + 소리</text>
-<text x="610" y="620.0" class="">(시끄러울수록 세게)</text>
+<text x="610" y="620.0" class="">(진동 30~100%, 소리 5~40%)</text>
 <text x="610" y="639.0" class="">어두우면 화면</text>
 <path d="M860 559 L860 586" class="p a"/>
 <text x="868" y="574" class="n2">떨어짐·안 (주머니, 가방)</text>
 <rect x="750.0" y="586.0" width="220" height="68" rx="7" class="o"/>
-<text x="860" y="601.0" class="">크게 소리 + 진동</text>
-<text x="860" y="620.0" class="">(소리 70%)</text>
-<text x="860" y="639.0" class="">화면 켜지 않음</text>
+<text x="860" y="601.0" class="">진동 100%, 3초 뒤</text>
+<text x="860" y="620.0" class="">화면이 꺼져 있으면 소리 70%</text>
+<text x="860" y="639.0" class="">(화면은 켜지 않음)</text>
 <path d="M20 620 L8 620 L8 470 L440 470" class="p"/>
 <path d="M440 470 L440 481" class="p a"/>
 <text x="14" y="458" class="n">확실해질 때까지 반복</text>

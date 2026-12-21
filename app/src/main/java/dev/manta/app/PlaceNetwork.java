@@ -69,8 +69,11 @@ final class PlaceNetwork {
         }
     }
 
-    /** Takes acceleration x, y, z and rotation x, y, z at RATE_HZ. A NaN lux means there is no light reading. */
-    Chances judge(float[][] motion, double lux) {
+    /**
+     * Takes acceleration x, y, z and rotation x, y, z at RATE_HZ. A NaN lux means there is no light reading.
+     * Facing is 1 when the screen faces straight up and -1 when it faces straight down.
+     */
+    Chances judge(float[][] motion, double lux, double facing) {
         int length = motion[0].length;
         float[][] signal = new float[SCALE.length][length];
         for (int t = 0; t < length; t++) {
@@ -84,7 +87,7 @@ final class PlaceNetwork {
             signal = pool(rectify(convolve(layer, signal)));
         }
         int width = signal.length;
-        float[][] summary = new float[2 * width + 2][1];
+        float[][] summary = new float[2 * width + 3][1];
         for (int channel = 0; channel < width; channel++) {
             float sum = 0;
             float largest = Float.NEGATIVE_INFINITY;
@@ -97,6 +100,7 @@ final class PlaceNetwork {
         }
         summary[2 * width][0] = Double.isNaN(lux) ? 0 : (float) (Math.log1p(lux) / 5);
         summary[2 * width + 1][0] = Double.isNaN(lux) ? 1 : 0;
+        summary[2 * width + 2][0] = (float) facing;
         float[][] answer = convolve(output, rectify(convolve(hidden, summary)));
         double skin = sigmoid(answer[0][0]);
         double inside = sigmoid(answer[1][0]);

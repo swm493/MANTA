@@ -30,6 +30,16 @@ public final class SituationEstimatorTest {
     }
 
     @Test
+    public void facingFollowsGravity() {
+        SituationEstimator estimator = new SituationEstimator();
+        assertTrue(Double.isNaN(estimator.facing()));
+        estimator.setGravity(new float[]{0, 0, 9.81f});
+        assertEquals(1, estimator.facing(), 1e-6);
+        estimator.setGravity(new float[]{0, 0, -9.81f});
+        assertEquals(-1, estimator.facing(), 1e-6);
+    }
+
+    @Test
     public void motionIsResampledEvenlyAndNeedsTheWholeTime() {
         SituationEstimator estimator = new SituationEstimator();
         for (int i = 0; i <= 80; i++) { // 40 Hz for 2 s, with x rising by 1 a second.
