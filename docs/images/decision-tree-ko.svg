@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1100" width="1180" height="1100">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1040" width="1180" height="1040">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4b5563"/></marker></defs>
 <style>text{font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;font-size:14px;fill:#1f2937;text-anchor:middle;dominant-baseline:central}
 .l{font-size:13px;fill:#6b7280}.n{font-size:13px;fill:#6b7280;text-anchor:start}.h{font-size:19px;font-weight:700}.w{fill:#fff}
 .q{fill:#e8f0fe;stroke:#5b8def}.o{fill:#fff1df;stroke:#e69138}.g{fill:#f3f4f6;stroke:#9ca3af}.k{fill:#1f2937}
-.q,.o,.g{stroke-width:1.6}.d{stroke-dasharray:6 4}.c{fill:none;stroke:#7c3aed;stroke-width:2;stroke-dasharray:8 4}.m{font-size:13px;fill:#7c3aed;text-anchor:end}.M{font-size:15px;font-weight:700;fill:#7c3aed;text-anchor:end}.p{fill:none;stroke:#4b5563;stroke-width:1.5}.a{marker-end:url(#a)}</style>
-<rect width="1180" height="1100" fill="#fff"/>
-<text x="440" y="32.0" class="h">MANTA 앱 알림 흐름도 (2026-12-20)</text>
+.q,.o,.g{stroke-width:1.6}.d{stroke-dasharray:6 4}.c{fill:none;stroke:#7c3aed;stroke-width:2;stroke-dasharray:8 4}.m{font-size:13px;fill:#7c3aed;text-anchor:end}.M{font-size:15px;font-weight:700;fill:#7c3aed;text-anchor:end}.p{fill:none;stroke:#4b5563;stroke-width:1.5}.a{marker-end:url(#a)}.M2{font-size:15px;font-weight:700;fill:#7c3aed;text-anchor:start}.m2{font-size:13px;fill:#7c3aed;text-anchor:start}.n2{font-size:13px;fill:#6b7280;text-anchor:start}.c{fill:none;stroke:#7c3aed;stroke-width:2;stroke-dasharray:8 4}</style>
+<rect width="1180" height="1040" fill="#fff"/>
+<text x="440" y="32.0" class="h">MANTA 앱 알림 흐름도 (2026-12-21)</text>
 <rect x="345.0" y="62.0" width="190" height="36" rx="18" class="k"/>
 <text x="440" y="80.0" class="w">다른 앱의 알림 수신</text>
 <path d="M440 98 L440 129" class="p a"/>
@@ -29,8 +29,8 @@
 <path d="M440 445 L440 481" class="p a"/>
 <text x="466" y="463" class="l">아니오</text>
 <polygon points="305.0,507 320.0,481.0 560.0,481.0 575.0,507 560.0,533.0 320.0,533.0" class="q"/>
-<text x="440" y="497.5" class="">움직임 (4.3초 감지):</text>
-<text x="440" y="516.5" class="">사람이 지니고 있나?</text>
+<text x="440" y="497.5" class="">센서 (4초 감지):</text>
+<text x="440" y="516.5" class="">폰이 어디에 있나?</text>
 <path d="M575.0 155 L995 155" class="p a"/>
 <text x="601.0" y="143" class="l">아니오</text>
 <rect x="995.0" y="129.0" width="150" height="52" rx="7" class="o"/>
@@ -50,66 +50,65 @@
 <rect x="855.0" y="393.0" width="150" height="52" rx="7" class="o d"/>
 <text x="930" y="409.5" class="">배너만</text>
 <text x="930" y="428.5" class="">(확정 필요)</text>
-<path d="M440 533 L440 592" class="p a"/>
-<path d="M440 559 L150 559 L150 592" class="p a"/>
-<path d="M440 559 L760 559 L760 592" class="p a"/>
-<text x="194" y="576" class="l">지니지 않음</text>
-<text x="464" y="576" class="l">지님</text>
-<text x="790" y="576" class="l">불확실</text>
-<rect x="25.0" y="592.0" width="250" height="56" rx="7" class="o d"/>
-<text x="150" y="610.5" class="">주변 소리에 맞춘 진동 + 소리</text>
-<text x="150" y="629.5" class="">(지금은 중간 진동 + 작은 소리)</text>
-<rect x="315.0" y="592.0" width="250" height="56" rx="7" class="o"/>
-<text x="440" y="610.5" class="">움직임에 맞춘 진동</text>
-<text x="440" y="629.5" class="">(가만히 약하게, 걸으면 강하게)</text>
-<rect x="655.0" y="592.0" width="210" height="56" rx="7" class="o"/>
-<text x="760" y="610.5" class="">계속 감지 (30초 뒤엔</text>
-<text x="760" y="629.5" class="">화면 + 중간 진동 + 작은 소리)</text>
-<path d="M865 620 L890 620 L890 507 L575.0 507" class="p a"/>
-<text x="735" y="495" class="l">확실해질 때까지 반복</text>
-<path d="M150 648 L150 670 L440 670" class="p"/>
-<path d="M440 648 L440 691" class="p a"/>
-<polygon points="305.0,717 320.0,691.0 560.0,691.0 575.0,717 560.0,743.0 320.0,743.0" class="q d"/>
-<text x="440" y="707.5" class="">어둡고,</text>
-<text x="440" y="726.5" class="">주머니나 가방 밖인가?</text>
-<path d="M575.0 717 L615 717" class="p a"/>
-<text x="595.0" y="705" class="l">예</text>
-<rect x="615.0" y="691.0" width="120" height="52" rx="7" class="o d"/>
-<text x="675" y="717.0" class="">화면도 켜기</text>
-<path d="M440 743 L440 809" class="p a"/>
-<text x="466" y="759" class="l">아니오</text>
-<path d="M675 743 L675 778" class="p"/>
-<path d="M760 648 L760 778" class="p"/>
-<path d="M930 445 L930 778" class="p"/>
-<path d="M930 778 L440 778" class="p"/>
-<polygon points="305.0,835 320.0,809.0 560.0,809.0 575.0,835 560.0,861.0 320.0,861.0" class="q"/>
-<text x="440" y="825.5" class="">캘린더 설정이 켜져 있고</text>
-<text x="440" y="844.5" class="">일정 중?</text>
-<path d="M575.0 835 L660 835" class="p a"/>
-<text x="601.0" y="823" class="l">예</text>
-<rect x="660.0" y="809.0" width="200" height="52" rx="7" class="o"/>
-<text x="760" y="825.5" class="">소리 없음,</text>
-<text x="760" y="844.5" class="">진동은 약하게까지만</text>
-<path d="M440 861 L440 897" class="p a"/>
-<text x="466" y="878" class="l">아니오</text>
-<rect x="305.0" y="897.0" width="270" height="56" rx="7" class="g"/>
-<text x="440" y="915.5" class="">맡긴 앱에서 끈 방식을 빼고</text>
-<text x="440" y="934.5" class="">무음, 진동, 방해 금지 모드 적용</text>
-<path d="M760 861 L760 916 L575.0 916" class="p a"/>
-<path d="M1070 181 L1070 936 L575.0 936" class="p a"/>
-<path d="M440 953 L440 987" class="p a"/>
-<rect x="365.0" y="987.0" width="150" height="36" rx="18" class="k"/>
-<text x="440" y="1005.0" class="w">알림 전달</text>
 <rect x="297.0" y="473.0" width="286" height="68" rx="7" class="c"/>
 <text x="440" y="507.0" class=""></text>
-<text x="287" y="497" class="M">CNN</text>
-<text x="287" y="517" class="m">지님, 떨어짐, 불확실 판단</text>
-<rect x="297.0" y="683.0" width="286" height="68" rx="7" class="c"/>
-<text x="440" y="717.0" class=""></text>
-<text x="287" y="707" class="M">CNN</text>
-<text x="287" y="727" class="m">안, 밖 판단 (어두운지는 조도 센서)</text>
-<text x="287" y="745" class="m">초음파 (효과 확인 중)</text>
-<text x="25" y="1042" class="n">점선: 아직 앱에 없거나 확정하지 않은 부분.</text>
-<text x="25" y="1062" class="n">보라색 네모: CNN이 판단할 곳. 앱에는 아직 CNN이 없고, 지님 여부만 기준값으로 판단한다.</text>
-<text x="25" y="1082" class="n">지금 앱은 안과 밖을 구분하지 못해, 지니지 않았고 어두우면 화면을 켜고 지니고 있으면 켜지 않는다.</text>
+<text x="597" y="497" class="M2">CNN</text>
+<text x="597" y="517" class="m2">피부에 닿았나, 주머니·가방 안인가</text>
+<text x="597" y="535" class="m2">초음파 (효과 확인 중)</text>
+<path d="M440 533 L440 559" class="p"/>
+<path d="M120 559 L860 559" class="p"/>
+<path d="M120 559 L120 586" class="p a"/>
+<text x="128" y="574" class="n2">불확실</text>
+<rect x="20.0" y="586.0" width="200" height="68" rx="7" class="o"/>
+<text x="120" y="601.0" class="">계속 감지</text>
+<text x="120" y="620.0" class="">30초 뒤엔 화면 +</text>
+<text x="120" y="639.0" class="">중간 진동 + 작은 소리</text>
+<path d="M360 559 L360 586" class="p a"/>
+<text x="368" y="574" class="n2">지님 (손)</text>
+<rect x="245.0" y="586.0" width="230" height="68" rx="7" class="o"/>
+<text x="360" y="601.0" class="">움직임에 맞춘 진동</text>
+<text x="360" y="620.0" class="">(많이 움직일수록 세게)</text>
+<text x="360" y="639.0" class="">소리 없음, 어두우면 화면</text>
+<path d="M610 559 L610 586" class="p a"/>
+<text x="618" y="574" class="n2">떨어짐·밖 (책상)</text>
+<rect x="490.0" y="586.0" width="240" height="68" rx="7" class="o"/>
+<text x="610" y="601.0" class="">주변 소리에 맞춘 진동 + 소리</text>
+<text x="610" y="620.0" class="">(시끄러울수록 세게)</text>
+<text x="610" y="639.0" class="">어두우면 화면</text>
+<path d="M860 559 L860 586" class="p a"/>
+<text x="868" y="574" class="n2">떨어짐·안 (주머니, 가방)</text>
+<rect x="750.0" y="586.0" width="220" height="68" rx="7" class="o"/>
+<text x="860" y="601.0" class="">크게 소리 + 진동</text>
+<text x="860" y="620.0" class="">(소리 70%)</text>
+<text x="860" y="639.0" class="">화면 켜지 않음</text>
+<path d="M20 620 L8 620 L8 470 L440 470" class="p"/>
+<path d="M440 470 L440 481" class="p a"/>
+<text x="14" y="458" class="n">확실해질 때까지 반복</text>
+<path d="M930 445 L930 548 L1020 548 L1020 700" class="p"/>
+<path d="M120 654 L120 700" class="p"/>
+<path d="M360 654 L360 700" class="p"/>
+<path d="M610 654 L610 700" class="p"/>
+<path d="M860 654 L860 700" class="p"/>
+<path d="M120 700 L1020 700" class="p"/>
+<path d="M440 700 L440 734" class="p a"/>
+<polygon points="305.0,760 320.0,734.0 560.0,734.0 575.0,760 560.0,786.0 320.0,786.0" class="q"/>
+<text x="440" y="750.5" class="">캘린더 설정이 켜져 있고</text>
+<text x="440" y="769.5" class="">일정 중?</text>
+<path d="M575.0 760 L660 760" class="p a"/>
+<text x="601.0" y="748" class="l">예</text>
+<rect x="660.0" y="734.0" width="200" height="52" rx="7" class="o"/>
+<text x="760" y="750.5" class="">소리 없음,</text>
+<text x="760" y="769.5" class="">진동은 약하게까지만</text>
+<path d="M440 786 L440 822" class="p a"/>
+<text x="466" y="803" class="l">아니오</text>
+<rect x="305.0" y="822.0" width="270" height="56" rx="7" class="g"/>
+<text x="440" y="840.5" class="">맡긴 앱에서 끈 방식을 빼고</text>
+<text x="440" y="859.5" class="">무음, 진동, 방해 금지 모드 적용</text>
+<path d="M760 786 L760 841 L575.0 841" class="p a"/>
+<path d="M1070 181 L1070 861 L575.0 861" class="p a"/>
+<path d="M440 878 L440 912" class="p a"/>
+<rect x="365.0" y="912.0" width="150" height="36" rx="18" class="k"/>
+<text x="440" y="930.0" class="w">알림 전달</text>
+<text x="25" y="975" class="n">지님은 폰이 피부에 닿은 상태(손)만 뜻한다. 점선: 아직 앱에 없거나 확정하지 않은 부분. 보라색 네모: CNN이 판단하는 곳(앱에 구현됨).</text>
+<text x="25" y="995" class="n">지금 앱의 CNN은 움직임과 밝기만 쓴다. 초음파는 아직 쓰지 않는다. 확신이 80% 미만이면 불확실로 본다.</text>
 </svg>
