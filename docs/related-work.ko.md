@@ -57,7 +57,7 @@ MANTA는 휴대폰이 어디에 있는지(손에 쥠, 밖에 둠, 주머니나 �
 | 제품 기능 | 내용 | MANTA와의 관계 |
 | --- | --- | --- |
 | Google Pixel [적응형 진동(Adaptive Vibration)](https://support.google.com/pixelphone/answer/2819577?hl=en) (Pixel 7 이상) | 마이크와 기타 센서로 진동 세기를 조절 | 가장 가까운 상용 제품. 진동 세기만 바꾸고, MANTA는 화면·진동·소리를 각각 정한다 |
-| Google Pixel 6a 적응형 알림 진동 ([같은 페이지](https://support.google.com/pixelphone/answer/2819577?hl=en)) | 휴대폰이 가만히 화면이 위로 놓여 있으면 알림 진동을 약하게 함 | 떨어짐·밖에서 진동을 조절하는 것과 비슷하다. MANTA는 화면 방향을 따로 보지 않는다 |
+| Google Pixel 6a 적응형 알림 진동 ([같은 페이지](https://support.google.com/pixelphone/answer/2819577?hl=en)) | 휴대폰이 가만히 화면이 위로 놓여 있으면 알림 진동을 약하게 함 | 떨어짐·밖에서 진동을 조절하는 것과 비슷하다. MANTA는 화면 방향을 위치 판단에만 쓴다 |
 | Google Pixel [Flip to Shhh](https://support.google.com/pixelphone/answer/12206413?hl=en) (Pixel 4a 이상) | 화면을 아래로 뒤집어 놓으면 전화를 무음으로 함 | 수동 제스처. MANTA는 뒤집어 둔 폰도 떨어짐·밖으로 보고 따로 다루지 않는다 |
 | Android [알림 쿨다운(Notification cooldown)](https://support.google.com/android/answer/9079661) | 짧은 시간에 알림이 많이 오면 소리와 팝업을 줄임 | MANTA 연속 알림 제한과 같은 아이디어지만 기기 전체 단위. MANTA는 대화방별이다 |
 | Apple [화면 주시 인식 기능(Attention Aware)](https://support.apple.com/102216) (iPhone X 이상) | TrueDepth 카메라로 사용자가 보고 있으면 알림 소리를 줄임 | "화면 켜짐 → 배너만"과 같은 논리를 시선으로 구현 |
@@ -77,7 +77,7 @@ MANTA와 가장 많이 겹치는 연구와 제품을 가까운 순서로 정리�
 | 1 | Diaconita 외. [Do you hear what I hear? Using acoustic probing to detect smartphone locations](https://www.kom.tu-darmstadt.de/publications/DRE+14-1). IEEE PerCom Workshops 2014 | 논문 | 스피커로 짧은 소리를 내고 반사음을 녹음해 백팩, 책상(앞/뒷면), 손, 주머니를 최대 99%로 분류 | **매우 높음.** MANTA가 실험 중인 초음파 주머니·가방 확인과 같은 기법 | 분류에서 멈춘다. MANTA는 가청 한계 근처 초음파를 시험하며, 쓸모가 확인되면 결과를 알림 방식 선택으로 바꾼다 |
 | 2 | Diaconita 외. [Bleep bleep! Determining smartphone locations by opportunistically recording notification sounds](https://doi.org/10.4108/icst.mobiquitous.2014.258035). MobiQuitous 2014 | 논문 | 자기 벨소리가 얼마나 묻히는지 듣고 주머니, 가방, 책상을 추정(94% 이상)한 뒤 벨소리 크기를 조절 | **매우 높음.** 휴대폰 위치에 맞춰 알림을 바꾼다는 목표가 같다 | 벨소리가 울린 뒤에야 알고 크기만 바꾼다. MANTA는 울리기 전에 정하고 화면·진동·소리를 각각 정한다 |
 | 3 | Google Pixel [적응형 진동(Adaptive Vibration)](https://support.google.com/pixelphone/answer/2819577?hl=en) (Pixel 7 이상) | 제품 | 마이크와 기타 센서로 전화·알림·경보의 진동 세기를 조절 | **높음.** 출시된 센서 기반 알림 조절 | 진동 세기만 바꾸고 방법은 비공개. 소리/배너 선택이나 연속 알림 처리는 없다 |
-| 4 | Google Pixel 6a 적응형 알림 진동 ([같은 페이지](https://support.google.com/pixelphone/answer/2819577?hl=en)) | 제품 | 휴대폰이 가만히 화면이 위로 놓여 있으면 알림 진동을 약하게 함 | 떨어짐·밖 알림과 **높음** | 규칙 하나(정지 + 화면 위). MANTA는 조도와 주변 소리(계획)도 본다 |
+| 4 | Google Pixel 6a 적응형 알림 진동 ([같은 페이지](https://support.google.com/pixelphone/answer/2819577?hl=en)) | 제품 | 휴대폰이 가만히 화면이 위로 놓여 있으면 알림 진동을 약하게 함 | 떨어짐·밖 알림과 **높음** | 규칙 하나(정지 + 화면 위). MANTA는 조도와 주변 소리도 본다 |
 | 5 | Wiese, Saponas, Brush. [Phoneprioception: enabling mobile phones to infer where they are kept](https://doi.org/10.1145/2470654.2481296). CHI 2013 | 논문 | 가속도계로 주머니/가방 안 여부와 몸에 지님 여부를 약 85%로 추정 | 지님 판단과 **높음** | 위치만 추정하고 알림은 다루지 않는다. MANTA는 IMU의 약 85% 한계를 넘으려고 조도를 함께 보고, 반사음 확인은 시험 중이다 |
 | 6 | Android [알림 쿨다운(Notification cooldown)](https://support.google.com/android/answer/9079661) | 제품 | 짧은 시간에 알림이 많이 오면 소리와 팝업을 줄임 | **중상.** MANTA 연속 알림 제한과 같은 아이디어 | 기기 전체 단위. MANTA는 대화방별(10초에 5개 → 그 방 1분 막음) |
 | 7 | Samsung [주머니 속 볼륨 높이기](https://www.samsung.com/in/support/mobile-devices/how-to-increase-the-samsung-galaxy-s3-ringtone-volume-when-it-is-in-pocket-or-a-bag) (Galaxy S3 시기) | 제품 | 주머니나 가방에 있으면 전화 벨소리를 키움 | **중간.** "떨어짐·안이면 크게 울림" 규칙과 같은 판단 | 전화에만, 크기만 |

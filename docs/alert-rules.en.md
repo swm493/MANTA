@@ -8,7 +8,7 @@
 
 - Picks the screen, vibration and sound separately for each notification from another app.
 - A CNN judges where the phone is and decides the alert in `app` (2026-12-21). It reads the last second of linear acceleration and rotation plus the light level and how far the screen faces up or down, and must be at least 80% sure. The legacy threshold rules are not in `app`; they are kept in `MANTA_Analysis/manta_compare.py` to compare performance.
-- The first CNN comparison was run on a PC on 2026-12-20. It is an interim result from too few sessions; numbers are in the "CNN 비교 결과" sheet of `측정_데이터_목록.xlsx`.
+- The CNN was compared with the legacy rules on a PC. On sessions of P1 and P2 left out of training, the setup used in `app` alerted correctly about 87% of the time (2026-12-21). It is an interim result from too few sessions; the comparison numbers are in the "CNN 비교 결과" sheet of `측정_데이터_목록.xlsx`.
 
 ## Outcomes and alerts
 
@@ -41,4 +41,4 @@ The same chart is in [Figma](https://www.figma.com/design/3huNN2fctRpW9n1j2JFgmu
 7. **Calendar event in progress** (option on)? No sound, 30% vibration at most.
 8. Drop methods the user turned off for the app, then apply the phone's silent, vibrate and Do Not Disturb modes.
 
-Ultrasound echo sensing is an experiment in `collector`; whether it helps is unproven, and `app` does not use it.
+Ultrasound echo sensing is an experiment in `collector`. It did not clearly help in the comparison (83% with, 82% without), so `app` does not use it.

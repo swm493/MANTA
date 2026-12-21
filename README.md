@@ -1,8 +1,24 @@
 # MANTA
 
-다른 앱의 알림을 받아, 휴대폰이 책상 위인지, 손에 있는지, 주머니나 가방 안인지 센서로 추정하고 그에 맞춰 진동, 소리, 화면을 조절해 다시 알리는 Android 앱이다. 판단에는 움직임 센서와 스피커·마이크로 재는 초음파 반향을 쓴다.
+다른 앱의 알림이 오면 휴대폰이 책상 위인지, 손에 있는지, 주머니나 가방 안인지 추정하고, 그에 맞춰 화면, 진동, 소리를 조절해 알리는 Android 앱이다. 판단은 폰 안에서 CNN이 하며, 움직임(선형 가속도, 자이로스코프), 조도, 화면 기울기를 쓴다.
 
 CSED 404 모바일 및 유비쿼터스 컴퓨팅, Team Localhost.
+
+**[Figma 흐름도](https://www.figma.com/design/3huNN2fctRpW9n1j2JFgmu/)** · [알림 규칙](docs/alert-rules.md) · [관련 연구](docs/related-work.ko.md) · [측정 데이터와 분석](https://github.com/swm493/MANTA_Analysis)
+
+## 알림 판단
+
+| 폰의 위치 | 화면 | 진동 | 소리 |
+|---|---|---|---|
+| 손에 쥠 | 어두우면 켬 | 움직임이 클수록 세게 | 없음 |
+| 책상 등 밖에 둠 | 어두우면 켬 | 주변이 시끄러울수록 세게 | 주변이 시끄러울수록 크게 |
+| 주머니나 가방 안 | 켜지 않음 | 가장 세게 | 진동하고 3초 뒤에도 화면이 꺼져 있으면 크게 |
+
+확신이 80% 미만이면 최대 30초 더 감지한 뒤 알린다.
+
+![MANTA 알림 판단 흐름](docs/images/how-it-works.svg)
+
+규칙은 초안이다. 판단 순서, 알림 세기, 센서 판단은 [알림 규칙](docs/alert-rules.md)에 있다. 규칙을 바꾸면 [Figma 흐름도](https://www.figma.com/design/3huNN2fctRpW9n1j2JFgmu/), 코드, 문서를 함께 고친다.
 
 ## 모듈
 
@@ -34,14 +50,6 @@ Android Studio에서는 저장소 루트를 열고 실행할 모듈을 고른다
 .\gradlew.bat :app:assembleDebug
 .\gradlew.bat :collector:assembleDebug
 ```
-
-## 알림 판단
-
-![MANTA 알림 판단 흐름](docs/images/how-it-works.svg)
-
-규칙은 초안이고 일부 단계는 아직 앱에 없다. 판단 순서, 알림 세기, 센서 판단은 [알림 규칙](docs/alert-rules.md)에 있다.
-
-`app`을 고치기 전에 [Figma의 MANTA 앱 알림 흐름도](https://www.figma.com/design/3huNN2fctRpW9n1j2JFgmu/)에서 알림 수신부터 전달까지 흐름을 확인한다. 알림 규칙을 바꾸면 흐름도, 코드, [`docs/alert-rules.md`](docs/alert-rules.md)를 함께 고친다.
 
 ## 시연
 

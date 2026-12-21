@@ -55,11 +55,11 @@
 <path d="M615 430 L615 456" class="p a"/>
 <rect x="497.0" y="458.0" width="236" height="56" rx="7" class="o"/>
 <text x="615" y="476.5" class="">떨어짐·안 (주머니, 가방)</text>
-<text x="615" y="495.5" class="">크게 소리 + 진동, 화면 끔</text>
+<text x="615" y="495.5" class="">진동 먼저, 반응 없으면 소리</text>
 <path d="M615 514 L615 540" class="p"/>
-<path d="M700 112 L715 112 L715 540" class="p"/>
-<path d="M700 288 L715 288" class="p"/>
-<path d="M125 540 L715 540" class="p"/>
+<path d="M700 112 L737 112 L737 540" class="p"/>
+<path d="M700 288 L737 288" class="p"/>
+<path d="M125 540 L737 540" class="p"/>
 <path d="M370 540 L370 562" class="p a"/>
 <rect x="40.0" y="564.0" width="660" height="52" rx="7" class="g"/>
 <text x="370" y="580.5" class="">어둡고 주머니·가방 밖이면 화면도 켜기 · 일정 중이면 소리 끄고 진동 약하게</text>
@@ -67,5 +67,5 @@
 <path d="M370 616 L370 646" class="p a"/>
 <rect x="290.0" y="646.0" width="160" height="40" rx="20" class="k"/>
 <text x="370" y="666.0" class="w">알림 전달</text>
-<text x="25" y="704" class="n">지님은 폰이 피부에 닿은 상태(손)만 뜻한다. 점선은 아직 앱에 없는 부분. 자세한 단계는 결정 트리 문서에 있다.</text>
+<text x="25" y="704" class="n">지님은 폰이 피부에 닿은 상태(손)만 뜻한다. 보라색 점선은 CNN이 판단하는 곳. 자세한 단계는 알림 규칙 문서에 있다.</text>
 </svg>

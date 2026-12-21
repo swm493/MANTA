@@ -53,7 +53,7 @@
 <text x="440" y="507.0" class=""></text>
 <text x="597" y="497" class="M2">CNN</text>
 <text x="597" y="517" class="m2">touching the skin? in a pocket or bag?</text>
-<text x="597" y="535" class="m2">ultrasound (benefit being tested)</text>
+<text x="597" y="535" class="m2">inputs: motion, light, screen direction</text>
 <path d="M440 533 L440 559" class="p"/>
 <path d="M120 559 L860 559" class="p"/>
 <path d="M120 559 L120 586" class="p a"/>
@@ -109,5 +109,5 @@
 <rect x="365.0" y="912.0" width="150" height="36" rx="18" class="k"/>
 <text x="440" y="930.0" class="w">Deliver alert</text>
 <text x="25" y="975" class="n">Held means touching the skin (in the hand) only. Dashed: not in the app yet or not confirmed. Purple box: decided by the CNN (in the app).</text>
-<text x="25" y="995" class="n">The CNN in the app uses motion and light only, not ultrasound yet. Below 80% confidence it counts as uncertain.</text>
+<text x="25" y="995" class="n">The app does not use ultrasound, since it did not clearly help in the comparison. Below 80% confidence it counts as uncertain.</text>
 </svg>
