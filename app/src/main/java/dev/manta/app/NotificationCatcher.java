@@ -2,6 +2,7 @@ package dev.manta.app;
 
 import android.app.Notification;
 import android.app.NotificationManager;
+import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -17,8 +18,8 @@ import java.util.Map;
  * situation, and the rest get the one set on the phone.
  */
 public final class NotificationCatcher extends NotificationListenerService {
-    // SituationEstimator needs its whole window; the margin covers sensor start-up.
-    private static final long SENSING_MS = SituationEstimator.WINDOW_NS / 1_000_000 + 300;
+    // The CNN and AmbientSound need one second of readings; the margin covers the start-up of both.
+    private static final long SENSING_MS = 1_500;
 
     /** What MANTA stays silent for: group summaries and ongoing status such as music or downloads. */
     private static final int NEVER_ALERTED = Notification.FLAG_GROUP_SUMMARY | Notification.FLAG_ONGOING_EVENT
@@ -50,6 +51,11 @@ public final class NotificationCatcher extends NotificationListenerService {
     }
 
     @Override
+    public void onListenerDisconnected() {
+        stopService(new Intent(this, ListeningService.class));
+    }
+
+    @Override
     public void onNotificationPosted(StatusBarNotification posted, RankingMap rankings) {
         Long previous = shown.put(posted.getKey(), posted.getPostTime());
         if (previous != null && previous == posted.getPostTime()) {
@@ -66,6 +72,7 @@ public final class NotificationCatcher extends NotificationListenerService {
             if (groupAllowsAlert(notification)) {
                 alert.playPhoneDefault(ranking.getChannel());
                 report(posted.getPackageName(), getString(R.string.phone_default));
+                demo("phone_default", posted.getPackageName(), Map.of());
             }
             return;
         }
@@ -79,6 +86,7 @@ public final class NotificationCatcher extends NotificationListenerService {
         if (!limiter.allow(conversation, SystemClock.elapsedRealtime())) {
             Log.i("MANTA", "Muted a burst from " + posted.getPackageName());
             AlertService.publish(getString(R.string.burst_muted, posted.getPackageName()));
+            demo("burst", posted.getPackageName(), Map.of());
             return;
         }
         if (sensing) {
@@ -89,6 +97,7 @@ public final class NotificationCatcher extends NotificationListenerService {
         methodsInUse = methods;
         if (alert.needsSensing()) {
             alert.start(SENSING_MS);
+            demo("sensing", posted.getPackageName(), Map.of("sensingMs", SENSING_MS));
             handler.postDelayed(() -> deliver(posted.getPackageName()), SENSING_MS);
         } else {
             deliver(posted.getPackageName());
@@ -103,6 +112,11 @@ public final class NotificationCatcher extends NotificationListenerService {
         }
         sensing = false;
         report(source, result.summary());
+        demo("decided", source, result.decision());
+    }
+
+    private void demo(String kind, String source, Map<String, Object> details) {
+        DemoLink.send(this, kind, DemoLink.appName(this, source), details);
     }
 
     private boolean shouldAlert(StatusBarNotification posted, Ranking ranking, boolean update) {

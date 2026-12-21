@@ -1,0 +1,60 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {mkdtempSync, readFileSync, rmSync, writeFileSync} = require('node:fs');
+const {tmpdir} = require('node:os');
+const path = require('node:path');
+const {after, before, test} = require('node:test');
+const {openLog, server} = require('./manta_demo_server.cjs');
+
+let origin;
+before(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  origin = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => {
+  server.close();
+  server.closeAllConnections();
+});
+
+const post = (body, headers = {}) => fetch(`${origin}/api/event`, {method: 'POST', body, headers});
+
+test('passes a decision to the page, live and after a reload', async () => {
+  const read = async stream => new TextDecoder().decode((await stream.read()).value);
+  const live = (await fetch(`${origin}/api/stream`)).body.getReader();
+  assert.match(await read(live), /event: start/);
+  assert.equal((await post('{"kind":"decided","source":"카카오톡","situation":"ON_BODY"}')).status, 204);
+  assert.match(await read(live), /event: manta\ndata: .*카카오톡/);
+  const reloaded = (await fetch(`${origin}/api/stream`)).body.getReader();
+  assert.match(await read(reloaded), /event: start\ndata: .*카카오톡/);
+});
+
+test('saves the CNN answers and brings them back from the file', async () => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'manta-demo-'));
+  const file = path.join(folder, 'log', 'events.jsonl');
+  try {
+    openLog(file);
+    await post('{"kind":"sensing","source":"새 앱"}');
+    await post('{"kind":"judging","source":"","held":0.25}');
+    const saved = readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+    assert.deepEqual(saved.map(({kind}) => kind), ['sensing', 'judging']);
+    assert.equal(saved[1].held, 0.25);
+
+    writeFileSync(file, '{"kind":"decided","source":"옛 앱"}\n{"kind":"judging","source":"","held":0.75}\n{"cut');
+    openLog(file);
+    await post('{"kind":"hello","source":"P1"}');
+    assert.equal(JSON.parse(readFileSync(file, 'utf8').trim().split('\n').at(-1)).kind, 'hello');
+    const reader = (await fetch(`${origin}/api/stream`)).body.getReader();
+    assert.match(new TextDecoder().decode((await reader.read()).value), /옛 앱.*"held":0\.75/);
+  } finally {
+    rmSync(folder, {recursive: true, force: true});
+  }
+});
+
+test('refuses bad events and events from web pages', async () => {
+  assert.equal((await post('not json')).status, 400);
+  assert.equal((await post('null')).status, 400);
+  assert.equal((await post('{"kind":"other","source":"x"}')).status, 400);
+  assert.equal((await post('x'.repeat(20_000))).status, 413);
+  assert.equal((await post('{"kind":"hello","source":"x"}', {Origin: 'http://example.com'})).status, 403);
+});

@@ -5,3 +5,4 @@
 local.properties
 *.iml
 *.csv
+demo/log/

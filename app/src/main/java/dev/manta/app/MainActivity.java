@@ -10,10 +10,12 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.InputType;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.CheckBox;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -21,8 +23,10 @@ import android.widget.TextView;
 public final class MainActivity extends Activity {
     private static final int SEND = 1;
     private static final int USE_CALENDAR = 2;
+    private static final int USE_MICROPHONE = 3;
     private SharedPreferences settings;
     private CheckBox calendar;
+    private Button microphone;
     private Button send;
     private TextView access;
     private TextView status;
@@ -66,12 +70,36 @@ public final class MainActivity extends Activity {
         });
         content.addView(calendar);
 
+        microphone = new Button(this);
+        microphone.setText(R.string.microphone);
+        microphone.setVisibility(granted(Manifest.permission.RECORD_AUDIO) ? View.GONE : View.VISIBLE);
+        microphone.setOnClickListener(view ->
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, USE_MICROPHONE));
+        content.addView(microphone);
+
         access = addText(content, "");
         Button openAccess = new Button(this);
         openAccess.setText(R.string.open_access);
         openAccess.setOnClickListener(view ->
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
         content.addView(openAccess);
+
+        TextView demoLabel = addText(content, getString(R.string.demo_address));
+        EditText demoAddress = new EditText(this);
+        demoAddress.setId(View.generateViewId());
+        demoLabel.setLabelFor(demoAddress.getId());
+        demoAddress.setHint(R.string.demo_hint);
+        demoAddress.setSingleLine();
+        demoAddress.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        demoAddress.setText(DemoLink.address(this));
+        content.addView(demoAddress);
+        Button demoCheck = new Button(this);
+        demoCheck.setText(R.string.demo_check);
+        demoCheck.setOnClickListener(view -> {
+            settings.edit().putString(DemoLink.ADDRESS, demoAddress.getText().toString().trim()).apply();
+            DemoLink.check(getApplicationContext());
+        });
+        content.addView(demoCheck);
 
         send = new Button(this);
         send.setText(R.string.send);
@@ -93,12 +121,32 @@ public final class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
-        access.setText(getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(
-                new ComponentName(this, NotificationCatcher.class)) ? R.string.access_on : R.string.access_off);
+        access.setText(catching() ? R.string.access_on : R.string.access_off);
         AlertService.statusListener = this::refreshStatus;
         if (AlertService.status != null) {
             refreshStatus();
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        keepMicrophone();
+    }
+
+    /** Only an open app may start this, so it also restarts here after a reboot or an update. */
+    private void keepMicrophone() {
+        Intent service = new Intent(this, ListeningService.class);
+        if (catching() && granted(Manifest.permission.RECORD_AUDIO)) {
+            startForegroundService(service);
+        } else {
+            stopService(service);
+        }
+    }
+
+    private boolean catching() {
+        return getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(
+                new ComponentName(this, NotificationCatcher.class));
     }
 
     @Override
@@ -118,6 +166,12 @@ public final class MainActivity extends Activity {
             if (!allowed) {
                 calendar.setChecked(false);
                 status.setText(R.string.calendar_permission_required);
+            }
+        } else if (request == USE_MICROPHONE) {
+            if (allowed) {
+                microphone.setVisibility(View.GONE);
+            } else {
+                status.setText(R.string.microphone_permission_required);
             }
         } else if (allowed) {
             send();

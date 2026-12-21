@@ -1,17 +1,21 @@
 package dev.manta.app;
 
+import android.Manifest;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.util.Log;
+
+import java.util.Map;
 
 import dev.manta.app.AlertPolicy.Visual;
 
@@ -48,14 +52,18 @@ public final class AlertService extends Service {
         try {
             notifications = getSystemService(NotificationManager.class);
             createChannels();
-            startForeground(SENSING_NOTIFICATION, sensingNotification(), Build.VERSION.SDK_INT >= 34
-                    ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
+            int type = Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0;
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+            }
+            startForeground(SENSING_NOTIFICATION, sensingNotification(), type);
             notifications.cancel(ALERT_NOTIFICATION);
 
             alert = new SituationAlert(this, handler);
             alert.start(DELAY_MS);
 
             publish(getString(R.string.sensing));
+            DemoLink.send(this, "sensing", getString(R.string.alert_title), Map.of("sensingMs", DELAY_MS));
             handler.postDelayed(this::deliver, DELAY_MS);
         } catch (RuntimeException failure) {
             Log.e("MANTA", "Unable to prepare the alert", failure);
@@ -73,6 +81,7 @@ public final class AlertService extends Service {
         }
         show(result.alert().visual(), result.situation());
         publish(result.summary());
+        DemoLink.send(this, "decided", getString(R.string.alert_title), result.decision());
         handler.postDelayed(this::stopSelf, SituationAlert.OUTPUT_MS);
     }
 

@@ -31,9 +31,17 @@ import android.provider.CalendarContract.Instances;
 import android.provider.Settings;
 import android.util.Log;
 
+import java.io.BufferedInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.util.HashMap;
+import java.util.Map;
+
 import dev.manta.app.AlertPolicy.Alert;
 import dev.manta.app.AlertPolicy.Situation;
 import dev.manta.app.AlertPolicy.Visual;
+import dev.manta.app.PlaceNetwork.Chances;
 
 /** Senses the phone's situation for a few seconds, then alerts in the way that suits it. */
 final class SituationAlert implements SensorEventListener {
@@ -41,6 +49,8 @@ final class SituationAlert implements SensorEventListener {
     static final long OUTPUT_MS = 4_000;
     /** How soon to call deliver() again after it returns null. */
     static final long RETRY_MS = 500;
+    // Often enough for the laptop to draw a line even when the CNN is sure at once.
+    private static final long PROGRESS_MS = 200;
     // Without a limit, a missing sensor or constant shaking would lose the notification.
     private static final long MAX_EXTRA_SENSING_MS = 30_000;
     private static final int SAMPLE_PERIOD_US = 20_000;
@@ -50,17 +60,21 @@ final class SituationAlert implements SensorEventListener {
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build();
 
-    record Result(Alert alert, String situation, String summary) {}
+    /** The decision holds what DemoLink shows on the laptop. */
+    record Result(Alert alert, String situation, String summary, Map<String, Object> decision) {}
 
     private final Context context;
     private final Handler handler;
     private final SensorManager sensors;
     private final PowerManager power;
     private final PowerManager.WakeLock wakeLock;
+    private final PlaceNetwork network;
     private SituationEstimator estimator = new SituationEstimator();
+    private AmbientSound ambient;
     private Ringtone ringtone;
     /** When to alert even if the situation is still uncertain, in elapsed real time. */
     private long deadline;
+    private final Runnable progress = this::showProgress;
 
     SituationAlert(Context context, Handler handler) {
         this.context = context;
@@ -69,6 +83,11 @@ final class SituationAlert implements SensorEventListener {
         power = context.getSystemService(PowerManager.class);
         wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MANTA:Alert");
         wakeLock.setReferenceCounted(false);
+        try (InputStream weights = new BufferedInputStream(context.getResources().openRawResource(R.raw.place_network))) {
+            network = new PlaceNetwork(weights);
+        } catch (IOException damaged) {
+            throw new UncheckedIOException(damaged);
+        }
     }
 
     /** Whether the alert depends on motion. If not, the caller can call deliver() without start(). */
@@ -80,6 +99,44 @@ final class SituationAlert implements SensorEventListener {
         return power.isInteractive() && !context.getSystemService(KeyguardManager.class).isKeyguardLocked();
     }
 
+    /** Null while there are not enough readings. */
+    private Chances judge() {
+        float[][] motion = motion();
+        return motion == null ? null : network.judge(motion, estimator.lux());
+    }
+
+    private float[][] motion() {
+        return estimator.motion(network.seconds, PlaceNetwork.RATE_HZ, SystemClock.elapsedRealtimeNanos());
+    }
+
+    /** Sends what the CNN reads and answers, so that the laptop can draw both over time. */
+    private void showProgress() {
+        float[][] motion = motion();
+        if (motion != null) {
+            Map<String, Object> view = new HashMap<>(shares(network.judge(motion, estimator.lux())));
+            view.put("rateHz", PlaceNetwork.RATE_HZ);
+            view.put("accelerations", lengths(motion, 0));
+            view.put("rotations", lengths(motion, 3));
+            DemoLink.send(context, "judging", "", view);
+        }
+        handler.postDelayed(progress, PROGRESS_MS);
+    }
+
+    /** Length of the vector in rows first to first + 2 at each time, rounded to keep the message short. */
+    private static double[] lengths(float[][] motion, int first) {
+        double[] lengths = new double[motion[first].length];
+        for (int i = 0; i < lengths.length; i++) {
+            lengths[i] = Math.round(1e4 * Math.hypot(Math.hypot(motion[first][i], motion[first + 1][i]),
+                    motion[first + 2][i])) / 1e4;
+        }
+        return lengths;
+    }
+
+    private static Map<String, Object> shares(Chances chances) {
+        return Map.of("held", chances.held(), "outside", chances.outside(), "inside", chances.inside(),
+                "sure", Chances.SURE);
+    }
+
     /** Starts sensing. The caller calls deliver() after sensingMs. */
     void start(long sensingMs) {
         wakeLock.acquire(sensingMs + 5_000);
@@ -88,6 +145,10 @@ final class SituationAlert implements SensorEventListener {
         register(Sensor.TYPE_LINEAR_ACCELERATION);
         register(Sensor.TYPE_GYROSCOPE);
         register(Sensor.TYPE_LIGHT);
+        ambient = AmbientSound.start(context);
+        if (!DemoLink.address(context).isEmpty()) {
+            handler.postDelayed(progress, PROGRESS_MS);
+        }
     }
 
     private void register(int type) {
@@ -119,19 +180,26 @@ final class SituationAlert implements SensorEventListener {
         SharedPreferences settings = context.getSharedPreferences(AlertService.SETTINGS, Context.MODE_PRIVATE);
         // Checking use again here avoids alerting someone who has just unlocked the phone.
         boolean inUse = phoneInUse();
-        Situation situation = inUse ? Situation.LOOKING : estimator.estimate(SystemClock.elapsedRealtimeNanos());
+        Chances chances = inUse ? null : judge();
+        Situation situation = inUse ? Situation.LOOKING
+                : chances == null ? Situation.UNCERTAIN : chances.situation();
         if (situation == Situation.UNCERTAIN && SystemClock.elapsedRealtime() < deadline) {
             wakeLock.acquire(RETRY_MS + 5_000);
             return null;
         }
         deadline = 0;
+        handler.removeCallbacks(progress);
         sensors.unregisterListener(this);
+        double noise = ambient == null || inUse ? Double.NaN : ambient.dbfs();
+        stopListening(); // Before the alert, so that it does not hear itself.
         boolean meeting = settings.getBoolean(AlertService.CALENDAR, false) && inMeeting();
         String situationName = label(R.array.situations, situation.ordinal());
         if (meeting) {
             situationName = context.getString(R.string.during_meeting, situationName);
         }
-        Alert chosen = AlertPolicy.choose(situation, estimator.moving(), estimator.dark(), meeting)
+        double acceleration = estimator.accelerationRms();
+        Alert planned = AlertPolicy.choose(situation, acceleration, noise, estimator.dark(), false);
+        Alert chosen = AlertPolicy.choose(situation, acceleration, noise, estimator.dark(), meeting)
                 .using(methods);
         wakeLock.acquire(OUTPUT_MS + 5_000);
         int ringer = context.getSystemService(AudioManager.class).getRingerMode();
@@ -145,16 +213,56 @@ final class SituationAlert implements SensorEventListener {
             wakeScreen();
         }
         vibrate(alert.vibration());
-        play(alert.sound());
+        if (alert.sound() > 0) {
+            play(Settings.System.DEFAULT_NOTIFICATION_URI, (float) alert.sound());
+        }
         String result = context.getString(R.string.result, situationName,
-                label(R.array.vibration_levels, alert.vibration()), label(R.array.sound_levels, alert.sound()),
+                percent(alert.vibration()), percent(alert.sound()),
                 label(R.array.visuals, alert.visual().ordinal()));
         if (!inUse) {
-            result += "\n" + context.getString(estimator.inTheOpen() ? R.string.in_the_open : R.string.enclosure_unknown)
-                    + "\n" + estimator.readings();
+            if (chances != null) {
+                result += "\n" + context.getString(R.string.chances, Math.round(100 * chances.held()),
+                        Math.round(100 * chances.outside()), Math.round(100 * chances.inside()));
+            }
+            result += "\n" + estimator.readings() + "\n" + (Double.isNaN(noise) ? context.getString(R.string.noise_unknown)
+                    : context.getString(R.string.noise, noise));
         }
         return new Result(alert, situationName,
-                alert.equals(chosen) ? result : result + "\n" + context.getString(R.string.limited));
+                alert.equals(chosen) ? result : result + "\n" + context.getString(R.string.limited),
+                decision(situation, chances, noise, meeting, methods, ringer, filter, planned,
+                        alert));
+    }
+
+    private Map<String, Object> decision(Situation situation, Chances chances, double noise,
+            boolean meeting, int methods, int ringer, int filter, Alert planned, Alert alert) {
+        Map<String, Object> decision = new HashMap<>();
+        decision.put("situation", situation.name());
+        decision.put("ambient", known(noise)); // Always sent: the page tells shares from old levels by it.
+        if (situation != Situation.LOOKING) {
+            decision.put("acceleration", known(estimator.accelerationRms()));
+            decision.put("rotation", known(estimator.rotationRms()));
+            decision.put("lux", known(estimator.lux()));
+            decision.put("dark", estimator.dark());
+            if (chances != null) {
+                decision.put("chances", shares(chances));
+            }
+        }
+        decision.put("meeting", meeting);
+        decision.put("methods", methods);
+        decision.put("ringer", ringer);
+        decision.put("doNotDisturb", filter > NotificationManager.INTERRUPTION_FILTER_ALL);
+        decision.put("planned", levels(planned));
+        decision.put("alert", levels(alert));
+        return decision;
+    }
+
+    private static Map<String, Object> levels(Alert alert) {
+        return Map.of("vibration", alert.vibration(), "sound", alert.sound(), "visual", alert.visual().name());
+    }
+
+    /** JSON has no NaN. */
+    private static Double known(double value) {
+        return Double.isNaN(value) ? null : value;
     }
 
     /**
@@ -219,29 +327,17 @@ final class SituationAlert implements SensorEventListener {
                 "MANTA:Screen").acquire(5_000);
     }
 
-    private void vibrate(int level) {
-        VibrationEffect effect = switch (level) {
-            case 1 -> VibrationEffect.createOneShot(150, 80);
-            case 2 -> VibrationEffect.createWaveform(
-                    new long[]{250, 150, 250}, new int[]{160, 0, 160}, -1);
-            case 3 -> VibrationEffect.createWaveform(
-                    new long[]{400, 150, 400, 150, 400}, new int[]{255, 0, 255, 0, 255}, -1);
-            default -> null;
-        };
-        if (effect != null) {
-            vibrate(effect);
+    private void vibrate(double strength) {
+        if (strength > 0) {
+            int amplitude = (int) Math.round(strength * 255);
+            vibrate(VibrationEffect.createWaveform(
+                    new long[]{500, 150, 500}, new int[]{amplitude, 0, amplitude}, -1));
         }
     }
 
     @SuppressWarnings("deprecation") // VibrationAttributes needs API 33.
     private void vibrate(VibrationEffect effect) {
         context.getSystemService(Vibrator.class).vibrate(effect, ALERT_AUDIO);
-    }
-
-    private void play(int level) {
-        if (level != 0) {
-            play(Settings.System.DEFAULT_NOTIFICATION_URI, level == 1 ? 0.3f : 0.7f);
-        }
     }
 
     private void play(Uri sound, float volume) {
@@ -270,12 +366,25 @@ final class SituationAlert implements SensorEventListener {
         return audio.getStreamVolumeDb(stream, audio.getStreamVolume(stream), AudioDeviceInfo.TYPE_BUILTIN_SPEAKER);
     }
 
+    private String percent(double share) {
+        return share == 0 ? context.getString(R.string.off) : Math.round(100 * share) + "%";
+    }
+
+    private void stopListening() {
+        if (ambient != null) {
+            ambient.stop();
+            ambient = null;
+        }
+    }
+
     private String label(int array, int index) {
         return context.getResources().getStringArray(array)[index];
     }
 
     void close() {
+        handler.removeCallbacks(progress);
         sensors.unregisterListener(this);
+        stopListening();
         if (ringtone != null) {
             ringtone.stop();
         }

@@ -2,10 +2,9 @@ package dev.manta.app;
 
 import org.junit.Test;
 
-import dev.manta.app.AlertPolicy.Situation;
-
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public final class SituationEstimatorTest {
@@ -20,35 +19,10 @@ public final class SituationEstimatorTest {
         return estimator;
     }
 
-    private static Situation estimate(float acceleration, float rotation) {
-        return fill(200, acceleration, rotation).estimate(200 * STEP_NS);
-    }
-
     @Test
-    public void recognizesEachSituation() {
-        assertEquals(Situation.ON_BODY, estimate(5, 2));
-        assertEquals(Situation.UNCERTAIN, estimate(11, 5));
-        assertEquals(Situation.AWAY_FROM_BODY, estimate(.007f, .0007f));
-        assertEquals(Situation.ON_BODY, estimate(.02f, .013f));
-        assertEquals(Situation.UNCERTAIN, estimate(.007f, .003f));
-    }
-
-    @Test
-    public void onlyBrightLightShowsThePhoneIsInTheOpen() {
+    public void dimLightAndNoReadingCountAsDark() {
         SituationEstimator estimator = new SituationEstimator();
-        assertFalse(estimator.inTheOpen());
-        estimator.setLight(5);
-        assertFalse(estimator.inTheOpen());
-        estimator.setLight(12);
-        assertTrue(estimator.inTheOpen());
-        estimator.setLight(0);
-        assertFalse(estimator.inTheOpen());
-    }
-
-    @Test
-    public void onlyAReadingOfDimLightCountsAsDark() {
-        SituationEstimator estimator = new SituationEstimator();
-        assertFalse(estimator.dark());
+        assertTrue(estimator.dark());
         estimator.setLight(5);
         assertTrue(estimator.dark());
         estimator.setLight(12);
@@ -56,23 +30,29 @@ public final class SituationEstimatorTest {
     }
 
     @Test
-    public void walkingCountsAsMovingButHoldingDoesNot() {
-        assertTrue(fill(200, 5, 2).moving());
-        assertFalse(fill(200, .02f, .013f).moving());
-        assertFalse(new SituationEstimator().moving());
-    }
-
-    @Test
-    public void missingReadingsAreUncertain() {
-        assertEquals(Situation.UNCERTAIN, new SituationEstimator().estimate(0));
-        SituationEstimator sparse = fill(SituationEstimator.MIN_SAMPLES - 1, 5, 2);
-        assertEquals(Situation.UNCERTAIN, sparse.estimate(SituationEstimator.MIN_SAMPLES * STEP_NS));
+    public void motionIsResampledEvenlyAndNeedsTheWholeTime() {
+        SituationEstimator estimator = new SituationEstimator();
+        for (int i = 0; i <= 80; i++) { // 40 Hz for 2 s, with x rising by 1 a second.
+            long timeNs = i * 25_000_000L;
+            estimator.addAcceleration(timeNs, new float[]{timeNs / 1e9f, 0, 0});
+            estimator.addRotation(timeNs, new float[]{0, 0, -timeNs / 1e9f});
+        }
+        float[][] motion = estimator.motion(1, 50, 2_000_000_000L);
+        assertEquals(50, motion[0].length);
+        for (int i = 0; i < 50; i++) {
+            assertEquals(1 + i / 50f, motion[0][i], 1e-5);
+            assertEquals(-1 - i / 50f, motion[5][i], 1e-5);
+        }
+        assertNull(estimator.motion(3, 50, 2_000_000_000L));
+        assertNull(estimator.motion(1, 50, 9_000_000_000L));
     }
 
     @Test
     public void ignoresSamplesOlderThanTheWindow() {
         SituationEstimator estimator = fill(200, 5, 2);
-        assertEquals(Situation.UNCERTAIN,
-                estimator.estimate(200 * STEP_NS + SituationEstimator.WINDOW_NS + 1));
+        assertEquals(5, estimator.accelerationRms(), 1e-6);
+        estimator.addAcceleration(1_000 * STEP_NS, new float[]{1, 0, 0});
+        assertEquals(1, estimator.accelerationRms(), 1e-6);
+        assertTrue(Double.isNaN(new SituationEstimator().accelerationRms()));
     }
 }

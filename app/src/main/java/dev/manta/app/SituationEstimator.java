@@ -1,24 +1,19 @@
 package dev.manta.app;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
-import dev.manta.app.AlertPolicy.Situation;
-
-/** Thresholds come from ten recordings and have not been validated on new data. */
+/** Keeps the latest sensor readings for the CNN and AlertPolicy. */
 final class SituationEstimator {
-    static final long WINDOW_NS = TimeUnit.SECONDS.toNanos(4);
-    // Half of the samples expected at the requested 50 Hz.
-    static final int MIN_SAMPLES = 100;
-    private static final double MOVING_ACCELERATION = 1.5;
-    private static final double SHAKING_ROTATION = 3.5;
-    // Some phones on a desk and some still pockets both read between these two, so neither answer is safe there.
-    private static final double RESTING_ROTATION = 0.0015;
-    private static final double HELD_ROTATION = 0.005;
+    private static final long WINDOW_NS = TimeUnit.SECONDS.toNanos(4);
     private static final double DARK_LUX = 5;
+    // The first readings arrive a moment after sensing starts.
+    private static final long LATE_NS = TimeUnit.MILLISECONDS.toNanos(100);
 
-    private record Sample(long timeNs, double value) {}
+    private record Sample(long timeNs, float[] values) {}
 
     private final ArrayDeque<Sample> acceleration = new ArrayDeque<>();
     private final ArrayDeque<Sample> rotation = new ArrayDeque<>();
@@ -26,56 +21,78 @@ final class SituationEstimator {
     private double lux = Double.NaN;
 
     void addAcceleration(long timeNs, float[] values) {
-        add(acceleration, timeNs, squaredLength(values));
+        add(acceleration, timeNs, values);
     }
 
     void addRotation(long timeNs, float[] values) {
-        add(rotation, timeNs, squaredLength(values));
+        add(rotation, timeNs, values);
     }
 
     void setLight(float value) {
         lux = value;
     }
 
-    /** Whether light shows the phone is not in a pocket or bag. False means unknown: the room may be dark. */
-    boolean inTheOpen() {
-        return lux > DARK_LUX;
-    }
-
-    /** False also when there is no light reading. */
+    /** True also when there is no light reading, so that the screen wakes. */
     boolean dark() {
-        return lux <= DARK_LUX;
+        return !(lux > DARK_LUX);
     }
 
-    /** Whether the samples behind the last estimate show walking or similar movement. */
-    boolean moving() {
-        return Math.sqrt(mean(acceleration)) >= MOVING_ACCELERATION;
+    /** NaN without samples, like rotationRms() and lux(). */
+    double accelerationRms() {
+        return Math.sqrt(mean(acceleration));
     }
 
-    Situation estimate(long nowNs) {
-        trim(acceleration, nowNs);
-        trim(rotation, nowNs);
-        if (acceleration.size() < MIN_SAMPLES || rotation.size() < MIN_SAMPLES) {
-            return Situation.UNCERTAIN;
-        }
-        double rotationRms = Math.sqrt(mean(rotation));
-        if (moving()) {
-            return rotationRms < SHAKING_ROTATION ? Situation.ON_BODY : Situation.UNCERTAIN;
-        }
-        if (rotationRms < RESTING_ROTATION) {
-            return Situation.AWAY_FROM_BODY;
-        }
-        return rotationRms < HELD_ROTATION ? Situation.UNCERTAIN : Situation.ON_BODY;
+    double rotationRms() {
+        return Math.sqrt(mean(rotation));
     }
 
-    /** Readings behind the last estimate, for checking thresholds on a device. */
+    double lux() {
+        return lux;
+    }
+
+    /**
+     * Acceleration x, y, z and rotation x, y, z of the last seconds at an even rate, as the CNN was trained on.
+     * Null until there are readings for the whole time.
+     */
+    float[][] motion(int seconds, int rateHz, long nowNs) {
+        long startNs = nowNs - TimeUnit.SECONDS.toNanos(seconds);
+        float[][] motion = new float[6][seconds * rateHz];
+        return resample(acceleration, startNs, rateHz, motion, 0) && resample(rotation, startNs, rateHz, motion, 3)
+                ? motion : null;
+    }
+
+    private static boolean resample(ArrayDeque<Sample> samples, long startNs, int rateHz, float[][] motion, int axis) {
+        List<Sample> recent = new ArrayList<>(samples);
+        int length = motion[0].length;
+        if (recent.isEmpty() || recent.get(0).timeNs() > startNs + LATE_NS
+                || recent.stream().filter(sample -> sample.timeNs() >= startNs).count() < length / 2) {
+            return false;
+        }
+        int next = 0;
+        for (int i = 0; i < length; i++) {
+            long timeNs = startNs + i * TimeUnit.SECONDS.toNanos(1) / rateHz;
+            while (next < recent.size() && recent.get(next).timeNs() < timeNs) {
+                next++;
+            }
+            Sample after = recent.get(Math.min(next, recent.size() - 1));
+            Sample before = recent.get(Math.max(next - 1, 0));
+            double span = after.timeNs() - before.timeNs();
+            double weight = span <= 0 ? 0 : Math.min(1, Math.max(0, (timeNs - before.timeNs()) / span));
+            for (int k = 0; k < 3; k++) {
+                motion[axis + k][i] = (float) (before.values()[k] + weight * (after.values()[k] - before.values()[k]));
+            }
+        }
+        return true;
+    }
+
+    /** For checking the sensors on a device. */
     String readings() {
         return String.format(Locale.ROOT, "acc %.3f m/s² · gyro %.4f rad/s · light %.0f lx",
-                Math.sqrt(mean(acceleration)), Math.sqrt(mean(rotation)), lux);
+                accelerationRms(), rotationRms(), lux);
     }
 
-    private static void add(ArrayDeque<Sample> samples, long timeNs, double value) {
-        samples.add(new Sample(timeNs, value));
+    private static void add(ArrayDeque<Sample> samples, long timeNs, float[] values) {
+        samples.add(new Sample(timeNs, values.clone())); // Android reuses the array.
         trim(samples, timeNs);
     }
 
@@ -86,7 +103,7 @@ final class SituationEstimator {
     }
 
     private static double mean(ArrayDeque<Sample> samples) {
-        return samples.stream().mapToDouble(Sample::value).average().orElse(Double.NaN);
+        return samples.stream().mapToDouble(sample -> squaredLength(sample.values())).average().orElse(Double.NaN);
     }
 
     private static double squaredLength(float[] values) {

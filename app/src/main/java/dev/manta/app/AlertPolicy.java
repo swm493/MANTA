@@ -1,7 +1,8 @@
 package dev.manta.app;
 
 final class AlertPolicy {
-    enum Situation { LOOKING, ON_BODY, AWAY_FROM_BODY, UNCERTAIN }
+    /** HELD touches the skin, OUTSIDE lies in the open, and INSIDE is in a pocket, bag or coat. */
+    enum Situation { LOOKING, HELD, OUTSIDE, INSIDE, UNCERTAIN }
 
     enum Visual { NONE, BANNER, WAKE_SCREEN }
 
@@ -11,8 +12,25 @@ final class AlertPolicy {
     static final int SOUND = 1 << 2;
     static final int ALL_METHODS = SCREEN | VIBRATION | SOUND;
 
-    /** Vibration is 0 (off) to 3 (strong). Sound is 0 (off) to 2 (loud). */
-    record Alert(int vibration, int sound, Visual visual) {
+    // Starting values set by hand. Below WEAK an alert could go unnoticed.
+    static final double WEAK = 0.3;
+    static final double MEDIUM = 0.6;
+    // On a desk 50% was too loud with music playing (user, 2026-12-21).
+    private static final double SOFTEST_OUTSIDE = 0.05;
+    private static final double LOUDEST_OUTSIDE = 0.4;
+    private static final double INSIDE_SOUND = 0.7;
+    // Hands held still read up to 1.2 m/s² and walking ones from 2.9 (2026-12-21).
+    private static final double STILL_ACCELERATION = 0.5;
+    private static final double WALKING_ACCELERATION = 3.5;
+    // A quiet room read -65 dBFS on P1's phone and one with laptop music -55 (2026-12-21).
+    private static final double QUIET_DBFS = -65;
+    private static final double NOISY_DBFS = -40;
+
+    /**
+     * Vibration is the share of the strongest amplitude, and sound the share of the user's notification volume.
+     * 0 is off.
+     */
+    record Alert(double vibration, double sound, Visual visual) {
         /** Drops the methods that are not in the flags. Banners come from the other app, so they stay. */
         Alert using(int methods) {
             return new Alert((methods & VIBRATION) != 0 ? vibration : 0, (methods & SOUND) != 0 ? sound : 0,
@@ -30,18 +48,32 @@ final class AlertPolicy {
     }
 
     /**
-     * In the dark, a carried phone may be in a pocket, so only a phone off the body wakes the screen.
-     * Off the body, medium vibration and a soft sound stand in until the app can measure room noise.
+     * Only a phone touching the skin counts as held (2026-12-21). In a pocket or bag only sound is sure to be
+     * noticed, so it rings louder than outside. The screen wakes only where the dark makes it stand out and
+     * someone could see it. Acceleration is the RMS in m/s² and ambient the sound level in dBFS, or NaN if unknown.
      */
-    static Alert choose(Situation situation, boolean moving, boolean dark, boolean meeting) {
+    static Alert choose(Situation situation, double acceleration, double ambient, boolean dark, boolean meeting) {
+        double motion = share(acceleration, STILL_ACCELERATION, WALKING_ACCELERATION);
+        double noise = share(ambient, QUIET_DBFS, NOISY_DBFS);
         Alert alert = switch (situation) {
             case LOOKING -> new Alert(0, 0, Visual.BANNER);
-            case ON_BODY -> new Alert(moving ? 3 : 1, 0, Visual.NONE);
-            case AWAY_FROM_BODY -> new Alert(2, 1, dark ? Visual.WAKE_SCREEN : Visual.NONE);
+            case HELD -> new Alert(between(WEAK, 1, motion), 0, dark ? Visual.WAKE_SCREEN : Visual.NONE);
+            case OUTSIDE -> new Alert(between(WEAK, 1, noise), between(SOFTEST_OUTSIDE, LOUDEST_OUTSIDE, noise),
+                    dark ? Visual.WAKE_SCREEN : Visual.NONE);
+            case INSIDE -> new Alert(1, INSIDE_SOUND, Visual.NONE);
             // Sensing never settled, so cover both a carried phone and one left on a desk.
-            case UNCERTAIN -> new Alert(2, 1, Visual.WAKE_SCREEN);
+            case UNCERTAIN -> new Alert(MEDIUM, WEAK, Visual.WAKE_SCREEN);
         };
-        return meeting ? new Alert(Math.min(alert.vibration(), 1), 0, alert.visual()) : alert;
+        return meeting ? new Alert(Math.min(alert.vibration(), WEAK), 0, alert.visual()) : alert;
+    }
+
+    /** Where the value lies from low (0) to high (1). Halfway if unknown. */
+    private static double share(double value, double low, double high) {
+        return Double.isNaN(value) ? 0.5 : Math.max(0, Math.min(1, (value - low) / (high - low)));
+    }
+
+    private static double between(double low, double high, double share) {
+        return low + share * (high - low);
     }
 
 }
