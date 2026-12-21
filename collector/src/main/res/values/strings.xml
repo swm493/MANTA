@@ -6,24 +6,26 @@
     <string name="choose_situation">상황</string>
     <string name="choose_person">사람</string>
     <string-array name="outcomes">
-        <item>① 떨어짐</item>
-        <item>② 지님·밖</item>
-        <item>③ 지님·안</item>
+        <item>① 지님</item>
+        <item>② 떨어짐·밖</item>
+        <item>③ 떨어짐·안</item>
     </string-array>
-    <!-- 번호_상황_행동_밝기_소리_내외부_방향. outcomes 순서대로 4개씩. 파일 이름은 사람 번호까지 32자만 남는다. -->
+    <!-- 번호_상황_행동_밝기_소리_내외부_방향. outcomes 순서대로 MainActivity.SITUATIONS_PER_OUTCOME개씩. 파일 이름은 사람 번호까지 32자만 남는다. -->
     <string-array name="situations">
-        <item>01_책상_가만히_밝음_무관_밖_화면위</item>
-        <item>02_책상_타자_밝음_무관_밖_화면위</item>
-        <item>03_걸어둔겉옷_흔들림_어두움_무관_안_무관</item>
-        <item>04_내려놓은가방_가만히_어두움_무관_안_무관</item>
         <item>05_손_가만히_밝음_무관_밖_무관</item>
         <item>06_손_가만히_어두움_무관_밖_무관</item>
         <item>07_손_걷기_밝음_무관_밖_무관</item>
         <item>08_손_걷기_어두움_무관_밖_무관</item>
+        <item>01_책상_가만히_밝음_무관_밖_화면위</item>
+        <item>02_책상_타자_밝음_무관_밖_화면위</item>
+        <item>13_책상_가만히_무관_무관_밖_화면아래</item>
+        <item>03_걸어둔겉옷_흔들림_어두움_무관_안_무관</item>
+        <item>04_내려놓은가방_가만히_어두움_무관_안_무관</item>
         <item>09_바지주머니_앉기_어두움_무관_안_무관</item>
         <item>10_입은겉옷_앉기_어두움_무관_안_무관</item>
         <item>11_주머니_걷기_어두움_무관_안_무관</item>
         <item>12_멘가방_서기걷기_어두움_무관_안_무관</item>
+        <item>14_입은겉옷_걷기_어두움_무관_안_무관</item>
     </string-array>
     <string-array name="people">
         <item>P1</item>

@@ -27,7 +27,8 @@ import java.util.ArrayList;
 public final class MainActivity extends Activity {
     private static final int SENSOR_PERMISSIONS = 1;
     private static final String HEART_RATE_PERMISSION = "android.permission.health.READ_HEART_RATE";
-    private static final int SITUATIONS_PER_OUTCOME = 4;
+    /** How many entries of the situations array each outcome button shows, in order. */
+    private static final int[] SITUATIONS_PER_OUTCOME = {4, 3, 7};
     private RadioGroup outcomes;
     private RadioGroup situations;
     private RadioGroup people;
@@ -129,11 +130,14 @@ public final class MainActivity extends Activity {
 
     private void showSituations() {
         String[] names = getResources().getStringArray(R.array.situations);
-        int first = outcomes.indexOfChild(outcomes.findViewById(outcomes.getCheckedRadioButtonId()))
-                * SITUATIONS_PER_OUTCOME;
+        int outcome = outcomes.indexOfChild(outcomes.findViewById(outcomes.getCheckedRadioButtonId()));
+        int first = 0;
+        for (int i = 0; i < outcome; i++) {
+            first += SITUATIONS_PER_OUTCOME[i];
+        }
         situations.clearCheck();
         situations.removeAllViews();
-        for (int i = first; i < first + SITUATIONS_PER_OUTCOME; i++) {
+        for (int i = first; i < first + SITUATIONS_PER_OUTCOME[outcome]; i++) {
             addChoice(situations, names[i].replace("_무관", "").replace('_', ' '), names[i]);
         }
     }

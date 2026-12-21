@@ -69,7 +69,7 @@ final class AudioSpectrum {
             real[i] = (samples[i] - mean) * window[i];
         }
         Arrays.fill(real, window.length, fftSize, 0);
-        transform();
+        transform(real, imaginary, cosine, sine);
 
         double low = bandPower(1, midStart);
         double mid = bandPower(midStart, highStart);
@@ -90,7 +90,9 @@ final class AudioSpectrum {
         return power * powerScale;
     }
 
-    private void transform() {
+    /** In-place radix-2 FFT. cosine and sine hold the twiddles cos/sin(-2 pi i / length) for i below length / 2. */
+    static void transform(double[] real, double[] imaginary, double[] cosine, double[] sine) {
+        int fftSize = real.length;
         for (int i = 1, reversed = 0; i < fftSize; i++) {
             int bit = fftSize / 2;
             while ((reversed & bit) != 0) {
@@ -102,6 +104,9 @@ final class AudioSpectrum {
                 double sample = real[i];
                 real[i] = real[reversed];
                 real[reversed] = sample;
+                sample = imaginary[i];
+                imaginary[i] = imaginary[reversed];
+                imaginary[reversed] = sample;
             }
         }
 

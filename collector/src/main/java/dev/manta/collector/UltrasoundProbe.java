@@ -13,7 +13,7 @@ import android.os.Handler;
 import android.os.SystemClock;
 import android.util.Log;
 
-/** Plays a quiet 20-22 kHz sweep every two seconds and measures its echo and the sound just before it. */
+/** Plays a quiet 20-22 kHz sweep every two seconds and measures its echo, how the echo fades, and the sound just before it. */
 final class UltrasoundProbe {
     interface Listener {
         void onStatus(String status);
@@ -79,6 +79,9 @@ final class UltrasoundProbe {
 
             short[] block = new short[BLOCK_SAMPLES];
             AudioSpectrum spectrum = new AudioSpectrum(SAMPLE_RATE, BLOCK_SAMPLES);
+            // Two blocks, so a sweep that arrives late still leaves room for its echoes.
+            short[] response = new short[2 * BLOCK_SAMPLES];
+            EchoProfile profile = new EchoProfile(sweep(), response.length);
             boolean wasSilenced = false;
             while (read(input, block)) {
                 long levelTimestamp = SystemClock.elapsedRealtimeNanos();
@@ -100,18 +103,24 @@ final class UltrasoundProbe {
                     report(silenced ? "silenced" : "registered");
                     wasSilenced = silenced;
                 }
+                double[] sweepPowers = bandPowers(block);
+                System.arraycopy(block, 0, response, 0, BLOCK_SAMPLES);
+                if (!read(input, block)) {
+                    break;
+                }
+                System.arraycopy(block, 0, response, BLOCK_SAMPLES, BLOCK_SAMPLES);
                 if (!silenced) {
                     double volume = (double) volumeIndex
                             / audio.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION);
-                    String values = format(bandPowers(block), background) + " " + volume
-                            + " " + Math.min(TARGET_DB, volumeDb);
+                    String values = format(sweepPowers, background) + " " + volume
+                            + " " + Math.min(TARGET_DB, volumeDb) + EchoProfile.format(profile.measure(response));
                     post(() -> {
                         listener.onLevel(levelTimestamp, level);
                         listener.onEcho(timestamp, values);
                     });
                 }
                 // Let the sweep die out before the next background measurement.
-                if (!read(input, block) || !read(input, block)) {
+                if (!read(input, block)) {
                     break;
                 }
             }
