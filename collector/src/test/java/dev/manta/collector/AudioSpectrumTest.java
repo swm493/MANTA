@@ -65,6 +65,17 @@ public final class AudioSpectrumTest {
         assertEquals(-15.0515, bands.totalDbfs(), 0.01);
     }
 
+    @Test
+    public void measuresTheMotorInAShortWindow() {
+        short[] samples = Arrays.copyOf(tones(150), AudioSpectrum.SAMPLE_RATE / 10);
+        AudioSpectrum.Bands bands =
+                new AudioSpectrum(AudioSpectrum.SAMPLE_RATE, samples.length).analyze(samples);
+
+        assertEquals(-15.0515, bands.lowDbfs(), 0.01);
+        assertTrue(bands.midDbfs() < -70);
+        assertTrue(bands.highDbfs() < -70);
+    }
+
     private static short[] tones(int... frequencies) {
         short[] samples = new short[AudioSpectrum.SAMPLE_RATE];
         for (int i = 0; i < samples.length; i++) {

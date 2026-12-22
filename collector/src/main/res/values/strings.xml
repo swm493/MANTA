@@ -36,6 +36,7 @@
     <string name="name_required">상황과 사람을 고르거나 이름을 입력하세요.</string>
     <item type="id" name="measurement_name" />
     <string name="ultrasound">초음파 반향 측정 (주변 소리도 2초마다 기록). 신호 크기는 알림 음량에 맞춰 자동으로 보정합니다. MANTA 앱의 알림 접근은 끄세요. 켜져 있으면 초음파가 나오지 않습니다.</string>
+    <string name="vibration">진동 반향 측정. 40초 동안 2.5초마다 진동합니다. 폰이 계속 흔들리므로 일반 측정에는 끄세요.</string>
     <string name="ultrasound_volume_required">알림 음량이 작아 초음파 크기를 맞출 수 없습니다. 알림 음량을 높이세요.</string>
     <string name="start">측정 시작</string>
     <string name="stop">측정 종료</string>

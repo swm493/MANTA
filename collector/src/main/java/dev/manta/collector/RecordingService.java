@@ -16,6 +16,7 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.hardware.TriggerEvent;
 import android.hardware.TriggerEventListener;
+import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
@@ -24,6 +25,8 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.MediaStore;
 import android.util.Log;
 
@@ -42,10 +45,16 @@ import java.util.Locale;
 public final class RecordingService extends Service implements SensorEventListener {
     static final String MEASUREMENT_NAME = "measurement_name";
     static final String ULTRASOUND = "ultrasound";
+    static final String VIBRATION = "vibration";
     private static final String STOP = "dev.manta.collector.STOP";
     private static final String CHANNEL = "recording";
     private static final long SESSION_MS = 5 * 60 * 1000;
     private static final int SAMPLE_PERIOD_US = 20_000;
+    private static final long VIBRATION_SESSION_MS = 40_000;
+    private static final long VIBRATION_EVERY_MS = 2_500;
+    // The same as SituationAlert.vibrate in the app at full strength.
+    private static final long[] VIBRATION_MS = {500, 150, 500};
+    private static final int[] VIBRATION_AMPLITUDE = {255, 0, 255};
     private static final String MICROPHONE_COLUMNS =
             "0,,manta.audio.rms_dbfs,Microphone RMS (dBFS)";
     private static final String MICROPHONE_BAND_COLUMNS =
@@ -65,6 +74,7 @@ public final class RecordingService extends Service implements SensorEventListen
     private MicrophoneSampler microphone;
     private boolean useUltrasound;
     private UltrasoundProbe ultrasound;
+    private boolean useVibration;
     private int microphoneStatus = R.string.mic_unavailable;
     private double ultrasoundRise = Double.NaN;
     private BufferedWriter csv;
@@ -141,6 +151,18 @@ public final class RecordingService extends Service implements SensorEventListen
         }
     };
 
+    private final Runnable vibration = new Runnable() {
+        @Override
+        public void run() {
+            recordStatus("vibrate", ",,,");
+            // The alarm usage also vibrates in silent mode.
+            getSystemService(Vibrator.class).vibrate(
+                    VibrationEffect.createWaveform(VIBRATION_MS, VIBRATION_AMPLITUDE, -1),
+                    new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
+            handler.postDelayed(this, VIBRATION_EVERY_MS);
+        }
+    };
+
     @Override
     public IBinder onBind(Intent intent) {
         return null;
@@ -165,6 +187,7 @@ public final class RecordingService extends Service implements SensorEventListen
             }
             measurementName = csvText(name);
             useUltrasound = intent.getBooleanExtra(ULTRASOUND, false);
+            useVibration = intent.getBooleanExtra(VIBRATION, false);
             sensors = getSystemService(SensorManager.class);
             power = getSystemService(PowerManager.class);
 
@@ -184,7 +207,7 @@ public final class RecordingService extends Service implements SensorEventListen
             publish(getString(R.string.warmup));
             // On-change sensors report their initial value when registered.
             handler.postDelayed(this::startSensors, SampleWindow.TRIM_NS / 1_000_000);
-            handler.postDelayed(this::stopSelf, SESSION_MS);
+            handler.postDelayed(this::stopSelf, useVibration ? VIBRATION_SESSION_MS : SESSION_MS);
         } catch (IOException | RuntimeException failure) {
             fail(R.string.start_error, failure);
         }
@@ -210,6 +233,9 @@ public final class RecordingService extends Service implements SensorEventListen
             }
             publishRecording();
             handler.post(heartbeat);
+            if (useVibration) {
+                handler.postDelayed(vibration, 1000);
+            }
         } catch (IOException | RuntimeException failure) {
             fail(R.string.start_error, failure);
         }
@@ -273,7 +299,9 @@ public final class RecordingService extends Service implements SensorEventListen
             ultrasound.start();
             return;
         }
-        microphone = new MicrophoneSampler(handler, new MicrophoneSampler.Listener() {
+        // Short windows tell the sound of the vibration from the pauses around it.
+        int windowSamples = useVibration ? AudioSpectrum.SAMPLE_RATE / 10 : AudioSpectrum.SAMPLE_RATE;
+        microphone = new MicrophoneSampler(windowSamples, handler, new MicrophoneSampler.Listener() {
             @Override
             public void onStatus(String event) {
                 updateMicrophoneStatus(event);
@@ -356,10 +384,13 @@ public final class RecordingService extends Service implements SensorEventListen
                 + csvText(sensor.getStringType()) + "," + csvText(sensor.getName());
         sensorColumns.put(sensor, columns);
         String result = "unavailable";
+        // The motor shakes the phone at about 150 Hz, far above what 50 Hz samples can show.
+        int period = useVibration && (sensor.getType() == Sensor.TYPE_ACCELEROMETER
+                || sensor.getType() == Sensor.TYPE_GYROSCOPE) ? SensorManager.SENSOR_DELAY_FASTEST : SAMPLE_PERIOD_US;
         try {
             boolean registered = sensor.getReportingMode() == Sensor.REPORTING_MODE_ONE_SHOT
                     ? sensors.requestTriggerSensor(triggers, sensor)
-                    : sensors.registerListener(this, sensor, SAMPLE_PERIOD_US, handler);
+                    : sensors.registerListener(this, sensor, period, handler);
             if (registered) {
                 activeSensors.add(sensor);
                 result = "registered";

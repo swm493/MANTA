@@ -34,6 +34,7 @@ public final class MainActivity extends Activity {
     private RadioGroup people;
     private EditText name;
     private CheckBox ultrasound;
+    private CheckBox vibration;
     private Button start;
     private Button stop;
     private TextView status;
@@ -95,6 +96,9 @@ public final class MainActivity extends Activity {
         ultrasound = new CheckBox(this);
         ultrasound.setText(R.string.ultrasound);
         content.addView(ultrasound);
+        vibration = new CheckBox(this);
+        vibration.setText(R.string.vibration);
+        content.addView(vibration);
 
         start = new Button(this);
         start.setText(R.string.start);
@@ -158,6 +162,7 @@ public final class MainActivity extends Activity {
         }
         name.setEnabled(enabled);
         ultrasound.setEnabled(enabled);
+        vibration.setEnabled(enabled);
         start.setEnabled(enabled);
     }
 
@@ -231,6 +236,7 @@ public final class MainActivity extends Activity {
         Intent intent = new Intent(this, RecordingService.class);
         intent.putExtra(RecordingService.MEASUREMENT_NAME, name.getText().toString().trim());
         intent.putExtra(RecordingService.ULTRASOUND, ultrasound.isChecked());
+        intent.putExtra(RecordingService.VIBRATION, vibration.isChecked());
         setInputsEnabled(false);
         status.setText(R.string.starting);
         try {

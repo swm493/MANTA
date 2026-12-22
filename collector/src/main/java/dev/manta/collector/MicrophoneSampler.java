@@ -17,12 +17,14 @@ final class MicrophoneSampler {
         void onLevel(long timestampNs, double dbfs, AudioSpectrum.Bands bands);
     }
 
+    private final int windowSamples;
     private final Handler callbackHandler;
     private final Listener listener;
     private final Thread worker = new Thread(this::capture, "MANTA microphone");
     private volatile boolean stopped;
 
-    MicrophoneSampler(Handler callbackHandler, Listener listener) {
+    MicrophoneSampler(int windowSamples, Handler callbackHandler, Listener listener) {
+        this.windowSamples = windowSamples;
         this.callbackHandler = callbackHandler;
         this.listener = listener;
     }
@@ -68,8 +70,8 @@ final class MicrophoneSampler {
             }
             report("registered");
 
-            short[] samples = new short[SAMPLE_RATE];
-            AudioSpectrum spectrum = new AudioSpectrum();
+            short[] samples = new short[windowSamples];
+            AudioSpectrum spectrum = new AudioSpectrum(SAMPLE_RATE, windowSamples);
             int offset = 0;
             boolean wasSilenced = false;
             while (!stopped) {
