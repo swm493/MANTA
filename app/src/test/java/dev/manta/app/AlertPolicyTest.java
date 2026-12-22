@@ -7,6 +7,8 @@ import java.util.List;
 import dev.manta.app.AlertPolicy.Alert;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public final class AlertPolicyTest {
     private static final double UNKNOWN = Double.NaN;
@@ -21,12 +23,12 @@ public final class AlertPolicyTest {
 
     @Test
     public void soundFollowsTheNoiseAroundInTheLight() {
-        assertEquals(0.05, AlertPolicy.volume(-80, 150), 1e-9);
-        assertEquals(0.05, AlertPolicy.volume(-65, 150), 1e-9);
-        assertEquals(0.225, AlertPolicy.volume(-52.5, 150), 1e-9);
+        assertEquals(0.25, AlertPolicy.volume(-80, 150), 1e-9);
+        assertEquals(0.25, AlertPolicy.volume(-65, 150), 1e-9);
+        assertEquals(0.325, AlertPolicy.volume(-52.5, 150), 1e-9);
         assertEquals(0.4, AlertPolicy.volume(-40, 150), 1e-9);
         assertEquals(0.4, AlertPolicy.volume(0, 5.1), 1e-9);
-        assertEquals(0.225, AlertPolicy.volume(UNKNOWN, 150), 1e-9);
+        assertEquals(0.325, AlertPolicy.volume(UNKNOWN, 150), 1e-9);
     }
 
     @Test
@@ -37,12 +39,11 @@ public final class AlertPolicyTest {
     }
 
     @Test
-    public void soundGrowsToTheLoudest() {
-        assertEquals(0.1, AlertPolicy.rising(0.1, 0), 1e-9);
-        assertEquals(Math.sqrt(0.07), AlertPolicy.rising(0.1, 0.5), 1e-9);
-        assertEquals(0.7, AlertPolicy.rising(0.1, 1), 1e-9);
-        assertEquals(0.7, AlertPolicy.rising(0.1, 2), 1e-9);
-        assertEquals(0.7, AlertPolicy.rising(0.7, 0.5), 1e-9);
+    public void screenLightsOnlyInMeasuredDark() {
+        assertTrue(AlertPolicy.dark(0));
+        assertTrue(AlertPolicy.dark(5));
+        assertFalse(AlertPolicy.dark(5.1));
+        assertFalse(AlertPolicy.dark(UNKNOWN));
     }
 
     @Test

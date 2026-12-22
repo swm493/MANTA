@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MANTA</string>
-    <string name="instructions">버튼을 누르고 10초 안에 휴대폰을 원하는 곳에 두세요. 바로 진동하고, 3초 안에 화면을 켜거나 알림을 지우지 않으면 점점 커지는 소리를 한 번 냅니다. 화면이 켜져 있고 잠금이 풀려 있으면 배너만 띄웁니다.</string>
+    <string name="instructions">버튼을 누르고 10초 안에 휴대폰을 원하는 곳에 두세요. 바로 진동하고, 3초 안에 화면을 켜거나 알림을 지우지 않으면 소리를 한 번 냅니다. 화면이 켜져 있고 잠금이 풀려 있으면 배너만 띄웁니다.</string>
     <string name="open_apps">앱별 알림 설정</string>
     <string name="apps_instructions">앱마다 MANTA에 맡길지 정합니다. 맡긴 앱은 진동하고 반응이 없으면 소리를 내며, 체크한 방식만 씁니다. 맡기지 않은 앱은 폰에 설정된 소리와 진동을 그대로 냅니다. 처음에는 모든 앱을 맡깁니다.</string>
     <string name="leave_to_manta">MANTA에 맡기기</string>
@@ -27,7 +27,8 @@
     <string name="not_in_use">폰을 쓰지 않는 중</string>
     <string name="during_meeting">%1$s, 캘린더 일정 중</string>
     <string name="sound_waits">%1$.1f초 안에 반응이 없으면 소리를 냅니다.</string>
-    <string name="rang">반응이 없어 소리를 냈습니다: %1$s에서 %2$s까지</string>
+    <string name="rang">반응이 없어 소리를 냈습니다: %1$s</string>
+    <string name="rang_lit">반응이 없어 소리를 내고 화면을 켰습니다: %1$s</string>
     <string name="noticed">반응이 있어 소리를 내지 않았습니다.</string>
     <string name="noticed_sound">소리가 난 뒤 반응이 있었습니다.</string>
     <string name="counts">실제 알림 %1$d개\n진동만으로 확인 %2$d개 · 소리가 난 뒤 확인 %3$d개 · 30초 안에 반응 없음 %4$d개</string>

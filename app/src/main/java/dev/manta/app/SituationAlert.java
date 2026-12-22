@@ -39,17 +39,14 @@ import java.util.Map;
 
 import dev.manta.app.AlertPolicy.Alert;
 
-/** Vibrates at once wherever the phone is, then rings once, growing louder, only if nobody reacts. */
+/** Vibrates at once wherever the phone is, then rings once, only if nobody reacts. */
 final class SituationAlert implements SensorEventListener {
     // Allows time for the vibration, the wait and the sound to finish.
-    static final long OUTPUT_MS = 9_000;
+    static final long OUTPUT_MS = 7_000;
     // Time to feel the vibration, which takes 1.15 s, and turn the screen on.
     private static final long SOUND_WAIT_MS = 3_000;
-    // One growing sound suits a near or a far listener, and ends soon for someone who ignores it on purpose.
-    private static final long RING_MS = 5_000;
-    private static final long RISE_STEP_MS = 100;
-    // An app may light the screen as it posts, sooner than a person can.
-    private static final long TOO_SOON_MS = 500;
+    // The posting app may light the screen sooner than a person can. The news took 0.7 s on P1's phone (2026-12-23).
+    private static final long TOO_SOON_MS = 1_000;
     // A later reaction no longer counts as an answer to the alert.
     private static final long ANSWER_MS = 30_000;
     // The microphone hears the motor until about 0.3 s after it stops (P1's phone, 2026-12-22). AmbientSound needs the
@@ -74,23 +71,26 @@ final class SituationAlert implements SensorEventListener {
     private Ringtone ringtone;
     private final Runnable listen = this::listen;
     private final Runnable ring = this::ringUnlessInUse;
-    private final Runnable rise = this::rise;
     private final boolean counted;
     private boolean countable;
     private boolean watching;
     private boolean rang;
     private long alertedAt;
-    private long rangAt;
-    private double firstVolume;
-    private double outputGain;
+    private boolean litByManta;
     /** Turning the screen on or unlocking shows that someone noticed. */
     private final BroadcastReceiver reaction = new BroadcastReceiver() {
         @Override
         public void onReceive(Context receiving, Intent intent) {
-            if (!Intent.ACTION_SCREEN_ON.equals(intent.getAction())
-                    || SystemClock.elapsedRealtime() - alertedAt >= TOO_SOON_MS) {
-                noticed();
+            if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
+                if (litByManta) {
+                    litByManta = false;
+                    return;
+                }
+                if (SystemClock.elapsedRealtime() - alertedAt < TOO_SOON_MS) {
+                    return;
+                }
             }
+            noticed();
         }
     };
 
@@ -131,9 +131,9 @@ final class SituationAlert implements SensorEventListener {
     public void onAccuracyChanged(Sensor sensor, int accuracy) {
     }
 
-    /** Whether the sound is still to come or playing. */
+    /** Whether the sound is still to come. */
     boolean waiting() {
-        return handler.hasCallbacks(ring) || handler.hasCallbacks(rise);
+        return handler.hasCallbacks(ring);
     }
 
     /** Vibrates using only the given AlertPolicy methods, and gets ready to ring. Banners are left to the caller. */
@@ -154,6 +154,7 @@ final class SituationAlert implements SensorEventListener {
         // Without vibration there is nothing to react to, so it only waits for the measurement.
         long wait = alert.vibration() > 0 ? SOUND_WAIT_MS : VIBRATION_HEARD_MS;
         alertedAt = SystemClock.elapsedRealtime();
+        litByManta = false;
         rang = false;
         if (alert.sound()) {
             countable = counted && alert.vibration() > 0; // Without vibration the two answers cannot be compared.
@@ -198,32 +199,22 @@ final class SituationAlert implements SensorEventListener {
         double volume = AlertPolicy.volume(noise, lux);
         stopListening(); // Before the sound, so that it does not hear itself.
         rang = true;
-        firstVolume = volume;
-        rangAt = SystemClock.elapsedRealtime();
-        if (play(Settings.System.DEFAULT_NOTIFICATION_URI, volume)) {
-            ringtone.setLooping(true);
-            handler.postDelayed(rise, RISE_STEP_MS);
+        play(Settings.System.DEFAULT_NOTIFICATION_URI, volume);
+        boolean dark = AlertPolicy.dark(lux);
+        if (dark) {
+            wakeScreen();
         }
-        report(context.getString(R.string.rang, percent(volume), percent(AlertPolicy.LOUDEST)) + "\n"
+        report(context.getString(dark ? R.string.rang_lit : R.string.rang, percent(volume)) + "\n"
                 + (Double.isNaN(lux) ? "" : context.getString(R.string.light, lux) + " · ")
                 + (Double.isNaN(noise) ? context.getString(R.string.noise_unknown)
                         : context.getString(R.string.noise, noise)));
         Map<String, Object> details = new HashMap<>();
         details.put("rang", true);
         details.put("sound", volume);
+        details.put("screen", dark);
         details.put("ambient", known(noise));
         details.put("lux", known(lux));
         DemoLink.send(context, "sound", "", details);
-    }
-
-    private void rise() {
-        double progress = (SystemClock.elapsedRealtime() - rangAt) / (double) RING_MS;
-        if (progress >= 1) {
-            ringtone.stop();
-            return;
-        }
-        setVolume(AlertPolicy.rising(firstVolume, progress));
-        handler.postDelayed(rise, RISE_STEP_MS);
     }
 
     /** Someone reacted, so the sound is no longer needed. */
@@ -232,6 +223,9 @@ final class SituationAlert implements SensorEventListener {
             return;
         }
         stopWaiting();
+        if (rang && ringtone != null) {
+            ringtone.stop();
+        }
         if (SystemClock.elapsedRealtime() - alertedAt > ANSWER_MS) {
             return;
         }
@@ -257,10 +251,6 @@ final class SituationAlert implements SensorEventListener {
         if (watching) {
             context.unregisterReceiver(reaction);
             watching = false;
-        }
-        if (handler.hasCallbacks(rise)) {
-            handler.removeCallbacks(rise);
-            ringtone.stop();
         }
         stopListening();
     }
@@ -341,6 +331,13 @@ final class SituationAlert implements SensorEventListener {
         }
     }
 
+    @SuppressWarnings("deprecation") // The replacement needs an activity shown over the lock screen.
+    private void wakeScreen() {
+        litByManta = !power.isInteractive();
+        power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                "MANTA:Screen").acquire(5_000);
+    }
+
     private void vibrate(double strength) {
         if (strength > 0) {
             int amplitude = (int) Math.round(strength * 255);
@@ -354,15 +351,14 @@ final class SituationAlert implements SensorEventListener {
         context.getSystemService(Vibrator.class).vibrate(effect, ALERT_AUDIO);
     }
 
-    private boolean play(Uri sound, double volume) {
-        handler.removeCallbacks(rise);
+    private void play(Uri sound, double volume) {
         if (ringtone != null) {
             ringtone.stop(); // Alerts can follow each other closely.
         }
         ringtone = RingtoneManager.getRingtone(context, sound);
         if (ringtone == null) {
             Log.w("MANTA", "Notification sound unavailable");
-            return false;
+            return;
         }
         AudioManager audio = context.getSystemService(AudioManager.class);
         double ring = speakerDecibels(audio, AudioManager.STREAM_RING);
@@ -371,14 +367,8 @@ final class SituationAlert implements SensorEventListener {
         ringtone.setAudioAttributes(alarm > ring
                 ? new AudioAttributes.Builder(ALERT_AUDIO).setUsage(AudioAttributes.USAGE_ALARM).build() : ALERT_AUDIO);
         double gain = speakerDecibels(audio, AudioManager.STREAM_NOTIFICATION) - Math.max(ring, alarm);
-        outputGain = Math.pow(10, gain / 20);
-        setVolume(volume);
+        ringtone.setVolume((float) Math.min(1, volume * Math.pow(10, gain / 20)));
         ringtone.play();
-        return true;
-    }
-
-    private void setVolume(double volume) {
-        ringtone.setVolume((float) Math.min(1, volume * outputGain));
     }
 
     private static double speakerDecibels(AudioManager audio, int stream) {

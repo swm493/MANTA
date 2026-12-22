@@ -222,6 +222,7 @@ function settleSound(event, all) {
       alert.rang = event.rang;
       // Older apps fixed the volume before the wait, and newer ones measure light and sound during it.
       if (event.rang) alert.alert.sound = event.sound ?? alert.lateSound;
+      if (event.screen) alert.alert.visual = alert.planned.visual = 'WAKE_SCREEN';
       if ('sound' in event) {
         alert.planned.sound = event.sound;
         Object.assign(alert, {ambient: event.ambient, lux: event.lux});
