@@ -17,9 +17,7 @@ import android.util.Log;
 
 import java.util.Map;
 
-import dev.manta.app.AlertPolicy.Visual;
-
-/** Senses the phone's situation for a few seconds, then delivers one test alert that suits it. */
+/** Gives the user a few seconds to put the phone somewhere, then delivers one test alert. */
 public final class AlertService extends Service {
     static final String SETTINGS = "settings";
     static final String CALENDAR = "calendar";
@@ -59,10 +57,10 @@ public final class AlertService extends Service {
             startForeground(SENSING_NOTIFICATION, sensingNotification(), type);
             notifications.cancel(ALERT_NOTIFICATION);
 
-            alert = new SituationAlert(this, handler);
-            alert.start(DELAY_MS);
+            alert = new SituationAlert(this, handler, false);
+            alert.stayAwake(DELAY_MS);
 
-            publish(getString(R.string.sensing));
+            publish(getString(R.string.preparing));
             DemoLink.send(this, "sensing", getString(R.string.alert_title), Map.of("sensingMs", DELAY_MS));
             handler.postDelayed(this::deliver, DELAY_MS);
         } catch (RuntimeException failure) {
@@ -75,23 +73,19 @@ public final class AlertService extends Service {
 
     private void deliver() {
         SituationAlert.Result result = alert.deliver(AlertPolicy.ALL_METHODS);
-        if (result == null) {
-            handler.postDelayed(this::deliver, SituationAlert.RETRY_MS);
-            return;
-        }
-        show(result.alert().visual(), result.situation());
+        show(result.inUse());
         publish(result.summary());
         DemoLink.send(this, "decided", getString(R.string.alert_title), result.decision());
         handler.postDelayed(this::stopSelf, SituationAlert.OUTPUT_MS);
     }
 
-    private void show(Visual visual, String situation) {
-        // Even without a visual cue, the message stays in the notification shade.
-        String channel = visual == Visual.NONE ? QUIET_CHANNEL : BANNER_CHANNEL;
+    private void show(boolean inUse) {
+        // Even without a banner, the message stays in the notification shade.
+        String channel = inUse ? BANNER_CHANNEL : QUIET_CHANNEL;
         notifications.notify(ALERT_NOTIFICATION, new Notification.Builder(this, channel)
                 .setSmallIcon(android.R.drawable.ic_popup_reminder)
                 .setContentTitle(getString(R.string.alert_title))
-                .setContentText(getString(R.string.alert_text, situation))
+                .setContentText(getString(inUse ? R.string.in_use : R.string.not_in_use))
                 .setContentIntent(openApp())
                 .setAutoCancel(true)
                 .build());

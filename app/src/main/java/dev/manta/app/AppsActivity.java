@@ -96,7 +96,7 @@ public final class AppsActivity extends Activity {
         String[] names = getResources().getStringArray(R.array.methods);
         List<String> chosen = new ArrayList<>();
         for (int i = 0; i < names.length; i++) {
-            if ((methods & 1 << i) != 0) {
+            if ((methods & AlertPolicy.VIBRATION << i) != 0) {
                 chosen.add(names[i]);
             }
         }

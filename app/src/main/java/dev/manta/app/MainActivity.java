@@ -30,6 +30,7 @@ public final class MainActivity extends Activity {
     private Button send;
     private TextView access;
     private TextView status;
+    private TextView counts;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -113,6 +114,7 @@ public final class MainActivity extends Activity {
             }
         });
         content.addView(send);
+        counts = addText(content, "");
         status = addText(content, "");
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         refreshStatus();
@@ -123,9 +125,7 @@ public final class MainActivity extends Activity {
         super.onStart();
         access.setText(catching() ? R.string.access_on : R.string.access_off);
         AlertService.statusListener = this::refreshStatus;
-        if (AlertService.status != null) {
-            refreshStatus();
-        }
+        refreshStatus();
     }
 
     @Override
@@ -191,6 +191,7 @@ public final class MainActivity extends Activity {
 
     private void refreshStatus() {
         send.setEnabled(!AlertService.running);
+        counts.setText(AlertCounts.text(this));
         status.setText(AlertService.status == null ? getString(R.string.ready) : AlertService.status);
     }
 

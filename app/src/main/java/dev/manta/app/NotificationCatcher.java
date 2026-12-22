@@ -11,16 +11,15 @@ import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Replaces the sound and vibration of other apps' notifications. Apps left to MANTA get an alert that suits the
- * situation, and the rest get the one set on the phone.
+ * Replaces the sound and vibration of other apps' notifications. Apps left to MANTA get a vibration and,
+ * if nobody reacts, a sound, and the rest get the one set on the phone.
  */
 public final class NotificationCatcher extends NotificationListenerService {
-    // The CNN and AmbientSound need one second of readings; the margin covers the start-up of both.
-    private static final long SENSING_MS = 1_500;
-
     /** What MANTA stays silent for: ongoing status such as music or downloads. */
     private static final int NEVER_ALERTED = Notification.FLAG_ONGOING_EVENT
             | Notification.FLAG_FOREGROUND_SERVICE;
@@ -31,9 +30,10 @@ public final class NotificationCatcher extends NotificationListenerService {
     private final Map<String, Long> shown = new HashMap<>();
     private AppSettings apps;
     private SituationAlert alert;
-    private boolean sensing;
-    /** Methods allowed for any of the apps that share the alert being prepared. */
+    /** Methods allowed for any of the apps that share the current alert. */
     private int methodsInUse;
+    /** Keys of the notifications that share the current alert. */
+    private final Set<String> alerted = new HashSet<>();
 
     @Override
     public void onListenerConnected() {
@@ -45,7 +45,7 @@ public final class NotificationCatcher extends NotificationListenerService {
         }
         if (alert == null) {
             apps = new AppSettings(this);
-            alert = new SituationAlert(this, handler);
+            alert = new SituationAlert(this, handler, true);
         }
         Log.i("MANTA", "Listening to notifications");
     }
@@ -87,30 +87,21 @@ public final class NotificationCatcher extends NotificationListenerService {
             demo("burst", posted.getPackageName(), Map.of());
             return;
         }
-        if (sensing) {
-            methodsInUse |= methods;
-            return; // Notifications that arrive while sensing share one alert.
-        }
-        sensing = true;
-        methodsInUse = methods;
-        if (alert.needsSensing()) {
-            alert.start(SENSING_MS);
-            demo("sensing", posted.getPackageName(), Map.of("sensingMs", SENSING_MS));
-            handler.postDelayed(() -> deliver(posted.getPackageName()), SENSING_MS);
+        methods &= AlertPolicy.ALL_METHODS;
+        if (alert.waiting()) {
+            alerted.add(posted.getKey());
+            methods |= methodsInUse;
+            if (methods == methodsInUse) {
+                return; // Notifications that arrive before the sound share one alert.
+            }
         } else {
-            deliver(posted.getPackageName());
+            alerted.clear();
+            alerted.add(posted.getKey());
         }
-    }
-
-    private void deliver(String source) {
-        SituationAlert.Result result = alert.deliver(methodsInUse);
-        if (result == null) {
-            handler.postDelayed(() -> deliver(source), SituationAlert.RETRY_MS);
-            return;
-        }
-        sensing = false;
-        report(source, result.summary());
-        demo("decided", source, result.decision());
+        methodsInUse = methods;
+        SituationAlert.Result result = alert.deliver(methods);
+        report(posted.getPackageName(), result.summary());
+        demo("decided", posted.getPackageName(), result.decision());
     }
 
     private void demo(String kind, String source, Map<String, Object> details) {
@@ -148,6 +139,9 @@ public final class NotificationCatcher extends NotificationListenerService {
     @Override
     public void onNotificationRemoved(StatusBarNotification removed) {
         shown.remove(removed.getKey());
+        if (alerted.remove(removed.getKey()) && alerted.isEmpty()) {
+            alert.noticed(); // Dismissed here, or read on another device.
+        }
     }
 
     @Override

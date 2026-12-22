@@ -42,6 +42,8 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) clamp(70px,9vw,150px) m
 .bar{position:relative;height:clamp(14px,3vh,26px);border-radius:99px;background:var(--faint)}
 .bar i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--accent);transition:width .35s ease-out}
 .bar i.cut{background:none;border:2px dashed var(--muted)}
+.alert:not(.on) .name{color:var(--muted)}
+.name{position:absolute;left:0;bottom:calc(100% + 7px);font-size:clamp(15px,2.4vh,20px);font-weight:600;white-space:nowrap}
 .why{position:absolute;right:0;bottom:calc(100% + 7px);display:flex;gap:9px;color:var(--ink)}
 .why svg{width:26px;height:26px;stroke-width:1.8}
 
@@ -58,8 +60,11 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) clamp(70px,9vw,150px) m
 .plot .other{color:#aab0bc}.plot .lead{color:var(--accent);stroke-width:4}
 .plot .link{stroke-width:1.5;stroke-opacity:.45}.plot .dot{stroke-width:2.5}
 .plot .sensor{color:var(--ink);stroke-width:2}
-.tag{position:absolute;right:0;display:flex;align-items:center;gap:6px;width:92px;transform:translateY(-50%);font-weight:600}
+.tag{position:absolute;right:0;display:flex;align-items:center;gap:6px;width:112px;transform:translateY(-50%);font-weight:600;line-height:1.1}
+.tag small{display:block;font-size:12px;font-weight:400;white-space:nowrap}
 .tag.lead{color:var(--accent)}
+/* Alerts sent since the app stopped judging the place have nothing to plot. */
+.plain{grid-template-rows:auto minmax(0,1fr) auto auto}.plain #analysis{grid-template-columns:1fr}.plain .plot,.plain #cnn{display:none}
 footer{padding-top:clamp(8px,2vh,20px);color:var(--muted)}
 .row{display:flex;align-items:center;flex-wrap:wrap;gap:8px clamp(14px,1.9vw,30px)}
 .fact{display:flex;align-items:center;gap:7px;white-space:nowrap}
@@ -101,6 +106,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
   <symbol id="burst" viewBox="0 0 240 200"><path d="M64 44V34q0-14 14-14h118q14 0 14 14v54q0 14-14 14h-8M38 72V62q0-14 14-14h118q14 0 14 14v54q0 14-14 14h-8"/><path d="M26 76h118q14 0 14 14v50q0 14-14 14H76l-28 24v-24H26q-14 0-14-14V90q0-14 14-14z" fill="#fff"/><path d="M66 98l38 34M104 98l-38 34"/></symbol>
   <symbol id="phone_default" viewBox="0 0 240 200"><rect x="78" y="12" width="84" height="176" rx="16" style="fill:var(--phone)"/><g fill="#fff"><path d="M98 76h44M98 122h44"/><circle cx="128" cy="76" r="10"/><circle cx="110" cy="122" r="10"/></g></symbol>
   <symbol id="WAITING" viewBox="0 0 240 200"><path d="M70 138V94q0-50 50-50t50 50v44l16 18H54zM104 176q16 14 32 0M120 44V32"/></symbol>
+  <symbol id="ALERTING" viewBox="0 0 240 200"><use href="#WAITING" width="240" height="200"/></symbol>
   <!-- Icons, 24x24 -->
   <symbol id="screen" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M2.500 7l1.500.8M2 12h2M2.500 17l1.500-.8M21.500 7l-1.500.8M22 12h-2M21.500 17l-1.500-.8"/></symbol>
   <symbol id="vibration" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M5 8l-2 2 2 2-2 2 2 2M19 8l2 2-2 2 2 2-2 2"/></symbol>
@@ -128,7 +134,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 </main>
 <section id="analysis">
   <div class="panel"><div class="row"><h2>센서</h2><div class="row" id="readings"></div></div><div class="plot" id="sensors" role="img" aria-label="움직임과 회전 파형"></div></div>
-  <div class="panel"><div class="row"><h2>CNN 판단</h2><span id="unrecorded" hidden>80%가 안 된 확인은 기록 없음</span></div><div class="plot" id="chances" role="img" aria-label="앱이 확인한 순간의 상황별 확률"></div></div>
+  <div class="panel" id="cnn"><div class="row"><h2>CNN 판단</h2><span id="unrecorded" hidden>80%가 안 된 확인은 기록 없음</span></div><div class="plot" id="chances" role="img" aria-label="앱이 확인한 순간의 상황별 확률"></div></div>
 </section>
 <footer>
   <div id="history" aria-label="지난 알림"></div>
@@ -138,9 +144,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-const VISUAL = {NONE: '없음', BANNER: '배너만', WAKE_SCREEN: '화면 켜기'};
-// Name and the key of the CNN's percentage. LOOKING is decided by the screen and lock, not by the CNN.
-const PLACES = {LOOKING: ['보는 중'], HELD: ['손', 'held'], OUTSIDE: ['책상', 'outside'], INSIDE: ['주머니·가방', 'inside'], UNCERTAIN: ['불확실']};
+const VISUAL = {NONE: '없음', BANNER: '배너만', WAKE_SCREEN: '켜기'};
+// Name and the key of the CNN's percentage. Apps since 2026-12-22 send only LOOKING and ALERTING, without a CNN.
+const PLACES = {LOOKING: ['보는 중'], ALERTING: ['안 보는 중'], HELD: ['손', 'held'], OUTSIDE: ['책상', 'outside'], INSIDE: ['주머니·가방', 'inside'], UNCERTAIN: ['불확실']};
 const SKIPPED = {burst: '몰림 차단', phone_default: '폰 설정대로'};
 const JUDGED = ['HELD', 'OUTSIDE', 'INSIDE'];
 const HISTORY = 8;
@@ -206,7 +212,7 @@ function renderPlace(event, chances) {
   if (key && chances) $('place').append(el('b', percent(chances[key])));
 }
 
-/** In a pocket the phone vibrates first. Its sound counts only once the phone reports that it played. */
+/** The phone vibrates first. Its sound counts only once the phone reports that it played. */
 function settleSound(event, all) {
   if (event.kind === 'decided' && event.soundWaits) {
     event.lateSound = event.alert.sound;
@@ -214,7 +220,12 @@ function settleSound(event, all) {
   } else if (event.kind === 'sound') {
     for (const alert of all.filter(item => item.lateSound && item.rang === undefined && item.at <= event.at)) {
       alert.rang = event.rang;
-      if (event.rang) alert.alert.sound = alert.lateSound;
+      // Older apps fixed the volume before the wait, and newer ones measure light and sound during it.
+      if (event.rang) alert.alert.sound = event.sound ?? alert.lateSound;
+      if ('sound' in event) {
+        alert.planned.sound = event.sound;
+        Object.assign(alert, {ambient: event.ambient, lux: event.lux});
+      }
     }
   }
 }
@@ -257,9 +268,10 @@ const path = (points, x, y, className) => shape('path', {class: className,
 /** Both charts share the time axis, in seconds since sensing started. */
 function drawCharts() {
   const trace = picked ? traces.get(picked) ?? newTrace() : current;
+  document.body.classList.toggle('plain', !trace.window && !trace.chances.length);
   const now = trace.end || Date.now();
   const span = trace.start ? Math.max(trace.length, now - trace.start) : 4_000;
-  const LEFT = 34;
+  const LEFT = 52;
   const BOTTOM = 20;
   const frame = (box, right) => {
     const {clientWidth: width, clientHeight: height} = box;
@@ -281,18 +293,19 @@ function drawCharts() {
   }
   const half = sensors.floor / 2;
   // Each wave has its own scale, which never shrinks below 1 so that a still phone stays flat.
-  [['acceleration', 'motion'], ['rotation', 'turn']].forEach(([key, icon], i) => {
+  [['acceleration', 'motion', '움직임'], ['rotation', 'turn', '회전']].forEach(([key, icon, name], i) => {
     const base = half * (i + 1) - 3;
     const top = Math.max(1, ...trace[key].map(({value}) => value));
     const mark = art(icon);
-    for (const [name, value] of Object.entries({x: 0, y: base - half / 2 - 9, width: 22, height: 22, 'stroke-width': 1.8, color: '#15181e'})) mark.setAttribute(name, value);
+    for (const [attribute, value] of Object.entries({x: 9, y: base - half / 2 - 18, width: 22, height: 22, 'stroke-width': 1.8, color: '#15181e'})) mark.setAttribute(attribute, value);
     sensors.svg.append(shape('path', {class: 'grid', d: `M${LEFT} ${base}H${sensors.end}`}), mark,
+      shape('text', {x: 20, y: base - half / 2 + 18, 'text-anchor': 'middle'}, name),
       path(trace[key], sensors.x, ({value}) => base - value / top * (half - 10), 'sensor'));
   });
   $('sensors').replaceChildren(sensors.svg);
 
   $('unrecorded').hidden = !trace.unrecorded;
-  const cnn = frame($('chances'), 108);
+  const cnn = frame($('chances'), 128);
   const y = share => 6 + (cnn.floor - 6) * (1 - share);
   const latest = trace.chances.at(-1);
   const sure = latest?.sure ?? .8;
@@ -312,14 +325,16 @@ function drawCharts() {
     }
   }
   // Spread the labels from the bottom up so that they do not overlap, then push back what went over the top.
-  const GAP = 31;
+  const GAP = 36;
   let below = cnn.floor + GAP;
   const spots = lines.map(({share}) => below = Math.min(y(share), below - GAP));
   for (let i = spots.length - 1, above = 14 - GAP; i >= 0; i--) above = spots[i] = Math.max(spots[i], above + GAP);
   $('chances').replaceChildren(cnn.svg, ...lines.map(({id, share}, i) => {
     const tag = el('div', undefined, id === lead ? 'tag lead' : 'tag');
     tag.style.top = `${spots[i]}px`;
-    tag.append(art(id, 'mini', PLACES[id][0]), latest ? percent(share) : '-');
+    const words = el('div');
+    words.append(el('small', PLACES[id][0]), latest ? percent(share) : '-');
+    tag.append(art(id, 'mini'), words);
     return tag;
   }));
 }
@@ -327,12 +342,12 @@ function drawCharts() {
 /** Why part of an alert was taken away, as icons. The dashed part of a bar shows how much. */
 function reasons(event, bit) {
   const list = [];
-  if (!(event.methods & 1 << bit)) list.push(['user', '사용자가 이 앱에서 끔']);
+  if (!(event.methods & 1 << bit) && (bit || event.alert.visual !== event.planned.visual)) list.push(['user', '사용자가 이 앱에서 끔']);
   if (event.doNotDisturb) list.push(['moon', '방해 금지']);
   if (event.meeting && bit) list.push(['calendar', '일정 중']);
   if (event.ringer === 0 && bit) list.push(['mute', '무음 모드']);
   if (event.ringer === 1 && bit === 2) list.push(['vibration', '진동 모드']);
-  if (event.lateSound && !event.rang && bit === 2) list.push(event.rang === false ? ['screen', '폰을 집어 들어 소리 안 냄'] : ['clock', '반응을 기다리는 중']);
+  if (event.lateSound && !event.rang && bit === 2) list.push(event.rang === false ? ['screen', '반응이 있어 소리 안 냄'] : ['clock', '반응을 기다리는 중']);
   return list;
 }
 
@@ -343,8 +358,8 @@ function renderAlerts(event) {
   $('alerts').replaceChildren(...[['screen', '화면', VISUAL[alert.visual]], ['vibration', '진동', share(alert.vibration)],
     ['sound', '소리', share(alert.sound)]].map(([key, name, words], bit) => {
     const row = el('div', undefined, alert[key] ? 'alert on' : 'alert');
-    row.title = `${name}: ${words}`;
     const bar = el('div', undefined, 'bar');
+    bar.append(el('span', `${name} ${words}`, 'name'));
     const fill = (value, className) => {
       const part = el('i', undefined, className);
       part.style.width = percent(Math.min(1, value));
@@ -357,7 +372,7 @@ function renderAlerts(event) {
       bar.append(why);
     }
     if (alert[key]) fill(alert[key], '');
-    row.append(art(key === 'sound' && !alert.sound ? 'mute' : key, '', row.title), bar);
+    row.append(art(key === 'sound' && !alert.sound ? 'mute' : key), bar);
     return row;
   }));
 }
@@ -368,8 +383,7 @@ function renderReadings(event) {
     ['ear', '주변 소리', seen.ambient, 0, 'dBFS']];
   $('readings').replaceChildren(...facts.map(([icon, name, value, digits, unit]) => {
     const fact = el('span', undefined, 'fact');
-    fact.title = name;
-    fact.append(art(icon, '', name), typeof value === 'number' ? `${value.toFixed(digits)} ${unit}` : '-');
+    fact.append(art(icon), `${name} ${typeof value === 'number' ? `${value.toFixed(digits)} ${unit}` : '-'}`);
     return fact;
   }));
 }

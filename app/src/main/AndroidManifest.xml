@@ -9,7 +9,6 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- Only the loudness is used. AmbientSound never keeps the recording. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
@@ -37,7 +36,7 @@
             android:foregroundServiceType="specialUse|microphone">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User-started motion and light sensing for a few seconds before a test alert, while the phone is carried with its screen off." />
+                android:value="User-started test alert after a few seconds, while the phone is put away with its screen off." />
         </service>
         <service
             android:name=".ListeningService"
