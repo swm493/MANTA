@@ -9,10 +9,8 @@ import static org.junit.Assert.assertEquals;
 public final class AlertPolicyTest {
     @Test
     public void everyPlaceGetsTheSameAlert() {
-        assertEquals(new Alert(1, true), AlertPolicy.choose(false, false));
-        assertEquals(new Alert(0.3, false), AlertPolicy.choose(false, true));
-        assertEquals(new Alert(0, false), AlertPolicy.choose(true, false));
-        assertEquals(new Alert(0, false), AlertPolicy.choose(true, true));
+        assertEquals(new Alert(1, true), AlertPolicy.choose(false));
+        assertEquals(new Alert(0, false), AlertPolicy.choose(true));
     }
 
     @Test

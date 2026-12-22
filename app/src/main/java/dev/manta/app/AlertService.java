@@ -18,7 +18,6 @@ import java.util.Map;
 /** Gives the user a few seconds to put the phone somewhere, then delivers one test alert. */
 public final class AlertService extends Service {
     static final String SETTINGS = "settings";
-    static final String CALENDAR = "calendar";
     private static final String SENSING_CHANNEL = "sensing";
     private static final String BANNER_CHANNEL = "banner";
     private static final String QUIET_CHANNEL = "quiet";

@@ -12,7 +12,6 @@ final class AlertPolicy {
      * 2026-12-23). Only the silent and vibrate modes, do not disturb and a volume of 0 keep it quiet.
      */
     static final double SOUND_VOLUME = 0.7;
-    private static final double MEETING_VIBRATION = 0.3;
     private static final double MUTED_DECIBELS = -96;
 
     /** Vibration is the share of the strongest amplitude, and sound whether to ring if nobody reacts. */
@@ -35,8 +34,8 @@ final class AlertPolicy {
      * No sensor tells for sure where the phone is, so every place gets the same alert (2026-12-22). Vibration is full
      * because 60% went unnoticed in a pocket. A phone in use shows the other app's banner, which is enough.
      */
-    static Alert choose(boolean inUse, boolean meeting) {
-        return inUse ? new Alert(0, false) : meeting ? new Alert(MEETING_VIBRATION, false) : new Alert(1, true);
+    static Alert choose(boolean inUse) {
+        return inUse ? new Alert(0, false) : new Alert(1, true);
     }
 
     /** Samsung's getStreamVolumeDb returns a linear gain up to 1, while real decibels are never above 0. */

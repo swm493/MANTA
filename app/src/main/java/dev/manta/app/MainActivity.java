@@ -14,7 +14,6 @@ import android.text.InputType;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -22,9 +21,7 @@ import android.widget.TextView;
 
 public final class MainActivity extends Activity {
     private static final int SEND = 1;
-    private static final int USE_CALENDAR = 2;
     private SharedPreferences settings;
-    private CheckBox calendar;
     private Button send;
     private TextView access;
     private TextView status;
@@ -56,18 +53,6 @@ public final class MainActivity extends Activity {
         apps.setText(R.string.open_apps);
         apps.setOnClickListener(view -> startActivity(new Intent(this, AppsActivity.class)));
         content.addView(apps);
-
-        calendar = new CheckBox(this);
-        calendar.setText(R.string.calendar);
-        calendar.setChecked(settings.getBoolean(AlertService.CALENDAR, false)
-                && granted(Manifest.permission.READ_CALENDAR));
-        calendar.setOnCheckedChangeListener((view, checked) -> {
-            settings.edit().putBoolean(AlertService.CALENDAR, checked).apply();
-            if (checked && !granted(Manifest.permission.READ_CALENDAR)) {
-                requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, USE_CALENDAR);
-            }
-        });
-        content.addView(calendar);
 
         access = addText(content, "");
         Button openAccess = new Button(this);
@@ -136,13 +121,7 @@ public final class MainActivity extends Activity {
         if (results.length == 0) {
             return; // The request was interrupted, not answered.
         }
-        boolean allowed = results[0] == PackageManager.PERMISSION_GRANTED;
-        if (request == USE_CALENDAR) {
-            if (!allowed) {
-                calendar.setChecked(false);
-                status.setText(R.string.calendar_permission_required);
-            }
-        } else if (allowed) {
+        if (results[0] == PackageManager.PERMISSION_GRANTED) {
             send();
         } else {
             status.setText(R.string.notification_permission_required);

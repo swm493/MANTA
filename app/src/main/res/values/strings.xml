@@ -8,7 +8,6 @@
     <string name="left_to_manta">MANTA에 맡김: %1$s</string>
     <string name="no_methods">쓰는 방식 없음</string>
     <string name="phone_default">맡기지 않음: 폰에 설정된 방식</string>
-    <string name="calendar">맡긴 앱은 캘린더 일정 중에 소리 없이 알림</string>
     <string name="access_on">실제 알림 처리: 켜짐\n맡긴 앱은 진동 후 반응이 없으면 소리로, 나머지 앱은 폰에 설정된 방식으로 MANTA가 대신 알립니다. 맡긴 앱은 한 대화방에서 10초 안에 5개가 오면 그 방만 1분 동안 막습니다.</string>
     <string name="access_off">실제 알림 처리: 꺼짐\n켜려면 알림 접근 설정에서 MANTA를 허용하세요. 허용하면 다른 앱 알림의 기본 소리와 진동이 꺼지고 MANTA가 대신 알립니다.</string>
     <string name="open_access">알림 접근 설정 열기</string>
@@ -19,11 +18,9 @@
     <string name="preparing">10초 뒤 알림을 보냅니다. 휴대폰을 원하는 곳에 두세요.</string>
     <string name="start_error">알림을 준비하지 못했습니다.</string>
     <string name="notification_permission_required">알림 권한이 필요합니다. 시스템 설정에서 MANTA 알림을 허용하세요.</string>
-    <string name="calendar_permission_required">캘린더 권한이 없어 일정 규칙을 사용하지 않습니다.</string>
     <string name="result">%1$s\n진동 %2$s</string>
     <string name="in_use">폰을 쓰는 중 (배너만)</string>
     <string name="not_in_use">폰을 쓰지 않는 중</string>
-    <string name="during_meeting">%1$s, 캘린더 일정 중</string>
     <string name="sound_waits">%1$.1f초 안에 반응이 없으면 소리를 냅니다.</string>
     <string name="rang">반응이 없어 소리를 내고 화면을 켰습니다: %1$s</string>
     <string name="noticed">반응이 있어 소리를 내지 않았습니다.</string>

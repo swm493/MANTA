@@ -1,17 +1,13 @@
 package dev.manta.app;
 
-import android.Manifest;
 import android.app.KeyguardManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
-import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
-import android.database.Cursor;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -24,9 +20,6 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
-import android.provider.CalendarContract.Attendees;
-import android.provider.CalendarContract.Events;
-import android.provider.CalendarContract.Instances;
 import android.provider.Settings;
 import android.util.Log;
 
@@ -121,8 +114,7 @@ final class SituationAlert {
         stopWaiting();
         stayAwake(OUTPUT_MS);
         boolean inUse = phoneInUse();
-        boolean meeting = settings.getBoolean(AlertService.CALENDAR, false) && inMeeting();
-        Alert chosen = AlertPolicy.choose(inUse, meeting).using(methods);
+        Alert chosen = AlertPolicy.choose(inUse).using(methods);
         int ringer = audio.getRingerMode();
         int filter = context.getSystemService(NotificationManager.class).getCurrentInterruptionFilter();
         // Every restricting filter has a higher value than ALL; UNKNOWN is lower.
@@ -145,9 +137,8 @@ final class SituationAlert {
             handler.postDelayed(ring, wait);
         }
 
-        String state = context.getString(inUse ? R.string.in_use : R.string.not_in_use);
         String summary = context.getString(R.string.result,
-                meeting ? context.getString(R.string.during_meeting, state) : state, percent(alert.vibration()));
+                context.getString(inUse ? R.string.in_use : R.string.not_in_use), percent(alert.vibration()));
         if (wait > 0 && alert.sound()) {
             summary += "\n" + context.getString(R.string.sound_waits, wait / 1_000.0);
         }
@@ -157,11 +148,10 @@ final class SituationAlert {
         Map<String, Object> decision = new HashMap<>();
         decision.put("situation", inUse ? "LOOKING" : "ALERTING");
         decision.put("ambient", null); // Always sent: the page tells shares from old levels by it.
-        decision.put("meeting", meeting);
         decision.put("methods", methods);
         decision.put("ringer", ringer);
         decision.put("doNotDisturb", doNotDisturb);
-        decision.put("planned", levels(AlertPolicy.choose(inUse, meeting), inUse));
+        decision.put("planned", levels(AlertPolicy.choose(inUse), inUse));
         decision.put("alert", levels(alert, inUse));
         decision.put("soundWaits", alert.sound());
         decision.put("reactionMs", ANSWER_MS); // Older apps never told the page when someone reacted.
@@ -262,28 +252,6 @@ final class SituationAlert {
             Log.w("MANTA", "Unusable vibration pattern", invalid);
         }
         return VibrationEffect.createWaveform(new long[]{0, 250, 250, 250}, -1);
-    }
-
-    /** Treats any timed event the user is busy for and has not declined as a meeting. */
-    private boolean inMeeting() {
-        if (context.checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
-            return false;
-        }
-        long now = System.currentTimeMillis();
-        Uri.Builder uri = Instances.CONTENT_URI.buildUpon();
-        ContentUris.appendId(uri, now);
-        ContentUris.appendId(uri, now);
-        String busy = Instances.END + ">" + now + " AND " + Events.ALL_DAY + "=0 AND " + Instances.VISIBLE + "=1"
-                + " AND IFNULL(" + Events.AVAILABILITY + ",0)<>" + Events.AVAILABILITY_FREE
-                + " AND IFNULL(" + Events.STATUS + ",1)<>" + Events.STATUS_CANCELED
-                + " AND IFNULL(" + Events.SELF_ATTENDEE_STATUS + ",0)<>" + Attendees.ATTENDEE_STATUS_DECLINED;
-        try (Cursor events = context.getContentResolver().query(
-                uri.build(), new String[]{Instances.EVENT_ID}, busy, null, null)) {
-            return events != null && events.getCount() > 0;
-        } catch (RuntimeException failure) {
-            Log.w("MANTA", "Calendar lookup failed", failure);
-            return false;
-        }
     }
 
     @SuppressWarnings("deprecation") // The replacement needs an activity shown over the lock screen.
