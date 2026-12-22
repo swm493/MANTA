@@ -1,113 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1040" width="1180" height="1040">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 850" width="860" height="850">
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4b5563"/></marker></defs>
 <style>text{font-family:Pretendard,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;font-size:14px;fill:#1f2937;text-anchor:middle;dominant-baseline:central}
-.l{font-size:13px;fill:#6b7280}.n{font-size:13px;fill:#6b7280;text-anchor:start}.h{font-size:19px;font-weight:700}.w{fill:#fff}
+.l{font-size:13px;fill:#6b7280}.h{font-size:19px;font-weight:700}.w{fill:#fff}
 .q{fill:#e8f0fe;stroke:#5b8def}.o{fill:#fff1df;stroke:#e69138}.g{fill:#f3f4f6;stroke:#9ca3af}.k{fill:#1f2937}
-.q,.o,.g{stroke-width:1.6}.d{stroke-dasharray:6 4}.c{fill:none;stroke:#7c3aed;stroke-width:2;stroke-dasharray:8 4}.m{font-size:13px;fill:#7c3aed;text-anchor:end}.M{font-size:15px;font-weight:700;fill:#7c3aed;text-anchor:end}.p{fill:none;stroke:#4b5563;stroke-width:1.5}.a{marker-end:url(#a)}.M2{font-size:15px;font-weight:700;fill:#7c3aed;text-anchor:start}.m2{font-size:13px;fill:#7c3aed;text-anchor:start}.n2{font-size:13px;fill:#6b7280;text-anchor:start}.c{fill:none;stroke:#7c3aed;stroke-width:2;stroke-dasharray:8 4}</style>
-<rect width="1180" height="1040" fill="#fff"/>
-<text x="440" y="32.0" class="h">MANTA notification flow (2026-12-21)</text>
-<rect x="345.0" y="62.0" width="190" height="36" rx="18" class="k"/>
-<text x="440" y="80.0" class="w">Another app&#x27;s notification</text>
-<path d="M440 98 L440 129" class="p a"/>
-<polygon points="305.0,155 320.0,129.0 560.0,129.0 575.0,155 560.0,181.0 320.0,181.0" class="q"/>
-<text x="440" y="155.0" class="">App left to MANTA?</text>
-<path d="M440 181 L440 217" class="p a"/>
-<text x="466" y="199" class="l">Yes</text>
-<polygon points="305.0,243 320.0,217.0 560.0,217.0 575.0,243 560.0,269.0 320.0,269.0" class="q"/>
-<text x="440" y="233.5" class="">Silent notification?</text>
-<text x="440" y="252.5" class="">(ongoing status, calls, ...)</text>
-<path d="M440 269 L440 305" class="p a"/>
-<text x="466" y="287" class="l">No</text>
-<polygon points="305.0,331 320.0,305.0 560.0,305.0 575.0,331 560.0,357.0 320.0,357.0" class="q"/>
-<text x="440" y="321.5" class="">Chat already muted, or</text>
-<text x="440" y="340.5" class="">5th message within 10 s?</text>
-<path d="M440 357 L440 393" class="p a"/>
-<text x="466" y="375" class="l">No</text>
-<polygon points="305.0,419 320.0,393.0 560.0,393.0 575.0,419 560.0,445.0 320.0,445.0" class="q d"/>
-<text x="440" y="419.0" class="">Screen on and unlocked?</text>
-<path d="M440 445 L440 481" class="p a"/>
-<text x="466" y="463" class="l">No</text>
-<polygon points="305.0,507 320.0,481.0 560.0,481.0 575.0,507 560.0,533.0 320.0,533.0" class="q"/>
-<text x="440" y="497.5" class="">Sensors (1.5 s):</text>
-<text x="440" y="516.5" class="">where is the phone?</text>
-<path d="M575.0 155 L995 155" class="p a"/>
-<text x="601.0" y="143" class="l">No</text>
-<rect x="995.0" y="129.0" width="150" height="52" rx="7" class="o"/>
-<text x="1070" y="145.5" class="">Phone&#x27;s own</text>
-<text x="1070" y="164.5" class="">settings for the app</text>
-<path d="M575.0 243 L660 243" class="p a"/>
-<text x="601.0" y="231" class="l">Yes</text>
-<rect x="660.0" y="217.0" width="200" height="52" rx="7" class="g"/>
-<text x="760" y="243.0" class="">MANTA stays silent</text>
-<path d="M575.0 331 L660 331" class="p a"/>
-<text x="601.0" y="319" class="l">Yes</text>
-<rect x="660.0" y="305.0" width="200" height="52" rx="7" class="g"/>
-<text x="760" y="321.5" class="">No alert</text>
-<text x="760" y="340.5" class="">(mute only that chat, 1 min)</text>
-<path d="M575.0 419 L855 419" class="p a"/>
-<text x="601.0" y="407" class="l">Yes</text>
-<rect x="855.0" y="393.0" width="150" height="52" rx="7" class="o d"/>
-<text x="930" y="409.5" class="">Banner only</text>
-<text x="930" y="428.5" class="">(to be confirmed)</text>
-<rect x="297.0" y="473.0" width="286" height="68" rx="7" class="c"/>
-<text x="440" y="507.0" class=""></text>
-<text x="597" y="497" class="M2">CNN</text>
-<text x="597" y="517" class="m2">touching the skin? in a pocket or bag?</text>
-<text x="597" y="535" class="m2">inputs: motion, light, screen direction</text>
-<path d="M440 533 L440 559" class="p"/>
-<path d="M120 559 L860 559" class="p"/>
-<path d="M120 559 L120 586" class="p a"/>
-<text x="128" y="574" class="n2">Uncertain</text>
-<rect x="20.0" y="586.0" width="200" height="68" rx="7" class="o"/>
-<text x="120" y="601.0" class="">Keep sensing</text>
-<text x="120" y="620.0" class="">after 30 s: screen +</text>
-<text x="120" y="639.0" class="">60% vib., 30% sound</text>
-<path d="M360 559 L360 586" class="p a"/>
-<text x="368" y="574" class="n2">Held (hand)</text>
-<rect x="245.0" y="586.0" width="230" height="68" rx="7" class="o"/>
-<text x="360" y="601.0" class="">Vibration by motion</text>
-<text x="360" y="620.0" class="">(more motion: stronger)</text>
-<text x="360" y="639.0" class="">no sound, screen if dark</text>
-<path d="M610 559 L610 586" class="p a"/>
-<text x="618" y="574" class="n2">Away, outside (desk)</text>
-<rect x="490.0" y="586.0" width="240" height="68" rx="7" class="o"/>
-<text x="610" y="601.0" class="">Vibration + sound by room noise</text>
-<text x="610" y="620.0" class="">(louder room: stronger)</text>
-<text x="610" y="639.0" class="">screen if dark</text>
-<path d="M860 559 L860 586" class="p a"/>
-<text x="868" y="574" class="n2">Away, inside (pocket, bag)</text>
-<rect x="750.0" y="586.0" width="220" height="68" rx="7" class="o"/>
-<text x="860" y="601.0" class="">100% vibration, then after 3 s</text>
-<text x="860" y="620.0" class="">70% sound if screen is off</text>
-<text x="860" y="639.0" class="">screen stays off</text>
-<path d="M20 620 L8 620 L8 470 L440 470" class="p"/>
-<path d="M440 470 L440 481" class="p a"/>
-<text x="14" y="458" class="n">repeat until certain</text>
-<path d="M930 445 L930 548 L1020 548 L1020 700" class="p"/>
-<path d="M120 654 L120 700" class="p"/>
-<path d="M360 654 L360 700" class="p"/>
-<path d="M610 654 L610 700" class="p"/>
-<path d="M860 654 L860 700" class="p"/>
-<path d="M120 700 L1020 700" class="p"/>
-<path d="M440 700 L440 734" class="p a"/>
-<polygon points="305.0,760 320.0,734.0 560.0,734.0 575.0,760 560.0,786.0 320.0,786.0" class="q"/>
-<text x="440" y="750.5" class="">Calendar option on and</text>
-<text x="440" y="769.5" class="">an event in progress?</text>
-<path d="M575.0 760 L660 760" class="p a"/>
-<text x="601.0" y="748" class="l">Yes</text>
-<rect x="660.0" y="734.0" width="200" height="52" rx="7" class="o"/>
-<text x="760" y="750.5" class="">No sound,</text>
-<text x="760" y="769.5" class="">light vibration at most</text>
-<path d="M440 786 L440 822" class="p a"/>
-<text x="466" y="803" class="l">No</text>
-<rect x="305.0" y="822.0" width="270" height="56" rx="7" class="g"/>
-<text x="440" y="840.5" class="">Drop methods turned off, then apply</text>
-<text x="440" y="859.5" class="">silent, vibrate and Do Not Disturb</text>
-<path d="M760 786 L760 841 L575.0 841" class="p a"/>
-<path d="M1070 181 L1070 861 L575.0 861" class="p a"/>
-<path d="M440 878 L440 912" class="p a"/>
-<rect x="365.0" y="912.0" width="150" height="36" rx="18" class="k"/>
-<text x="440" y="930.0" class="w">Deliver alert</text>
-<text x="25" y="975" class="n">Held means touching the skin (in the hand) only. Dashed: not in the app yet or not confirmed. Purple box: decided by the CNN (in the app).</text>
-<text x="25" y="995" class="n">The app does not use ultrasound, since it did not clearly help in the comparison. Below 80% confidence it counts as uncertain.</text>
+.q,.o,.g{stroke-width:1.6}.p{fill:none;stroke:#4b5563;stroke-width:1.5}.a{marker-end:url(#a)}</style>
+<rect width="860" height="850" fill="#fff"/>
+<text x="430" y="30.0" class="h">MANTA notification flow (2026-12-23)</text>
+<rect x="125.0" y="61.0" width="210" height="38" rx="19.0" class="k"/>
+<text x="230" y="80.0" class="w">Another app&#x27;s notification</text>
+<path d="M230 99V126" class="p a"/>
+<polygon points="80,155 95,127 365,127 380,155 365,183 95,183" class="q"/>
+<text x="230" y="155.0" class="">App left to MANTA?</text>
+<path d="M380 155H485" class="p a"/>
+<text x="430" y="143.0" class="l">No</text>
+<rect x="485.0" y="127.0" width="290" height="56" rx="7" class="o"/>
+<text x="630" y="145.5" class="">Phone&#x27;s own</text>
+<text x="630" y="164.5" class="">settings for the app</text>
+<path d="M230 183V216" class="p a"/>
+<text x="260" y="198.0" class="l">Yes</text>
+<polygon points="80,245 95,217 365,217 380,245 365,273 95,273" class="q"/>
+<text x="230" y="235.5" class="">Silent notification?</text>
+<text x="230" y="254.5" class="">(ongoing status, calls, ...)</text>
+<path d="M380 245H485" class="p a"/>
+<text x="430" y="233.0" class="l">Yes</text>
+<rect x="485.0" y="217.0" width="290" height="56" rx="7" class="g"/>
+<text x="630" y="245.0" class="">MANTA stays silent</text>
+<path d="M230 273V306" class="p a"/>
+<text x="260" y="288.0" class="l">No</text>
+<polygon points="80,335 95,307 365,307 380,335 365,363 95,363" class="q"/>
+<text x="230" y="325.5" class="">Chat already muted, or</text>
+<text x="230" y="344.5" class="">5th message within 10 s?</text>
+<path d="M380 335H485" class="p a"/>
+<text x="430" y="323.0" class="l">Yes</text>
+<rect x="485.0" y="307.0" width="290" height="56" rx="7" class="g"/>
+<text x="630" y="325.5" class="">No alert</text>
+<text x="630" y="344.5" class="">(mute only that chat, 1 min)</text>
+<path d="M230 363V396" class="p a"/>
+<text x="260" y="378.0" class="l">No</text>
+<polygon points="80,425 95,397 365,397 380,425 365,453 95,453" class="q"/>
+<text x="230" y="415.5" class="">Phone in use?</text>
+<text x="230" y="434.5" class="">(screen on and unlocked)</text>
+<path d="M380 425H485" class="p a"/>
+<text x="430" y="413.0" class="l">Yes</text>
+<rect x="485.0" y="397.0" width="290" height="56" rx="7" class="o"/>
+<text x="630" y="425.0" class="">Banner only</text>
+<path d="M230 453V486" class="p a"/>
+<text x="260" y="468.0" class="l">No</text>
+<rect x="85.0" y="487.0" width="290" height="56" rx="7" class="g"/>
+<text x="230" y="505.5" class="">Calendar event: 30% vibration, no sound</text>
+<text x="230" y="524.5" class="">Apply app choices and phone modes</text>
+<path d="M230 543V576" class="p a"/>
+<rect x="85.0" y="577.0" width="290" height="56" rx="7" class="o"/>
+<text x="230" y="605.0" class="">Vibrate at once (100%)</text>
+<path d="M230 633V666" class="p a"/>
+<polygon points="80,695 95,667 365,667 380,695 365,723 95,723" class="q"/>
+<text x="230" y="685.5" class="">Reaction within 3 s?</text>
+<text x="230" y="704.5" class="">(screen on, unlock, dismissal)</text>
+<path d="M380 695H485" class="p a"/>
+<text x="430" y="683.0" class="l">Yes</text>
+<rect x="485.0" y="667.0" width="290" height="56" rx="7" class="g"/>
+<text x="630" y="695.0" class="">No sound</text>
+<path d="M230 723V756" class="p a"/>
+<text x="260" y="738.0" class="l">No</text>
+<rect x="85.0" y="757.0" width="290" height="66" rx="7" class="o"/>
+<text x="230" y="771.0" class="">One growing sound (about 5 s)</text>
+<text x="230" y="790.0" class="">in the light from 5-40% to 70%</text>
+<text x="230" y="809.0" class="">in the dark 70% throughout</text>
 </svg>
