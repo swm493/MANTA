@@ -35,6 +35,8 @@ public final class MainActivity extends Activity {
     private EditText name;
     private CheckBox ultrasound;
     private CheckBox vibration;
+    private CheckBox reacting;
+    private CheckBox ignoring;
     private Button start;
     private Button stop;
     private TextView status;
@@ -99,6 +101,13 @@ public final class MainActivity extends Activity {
         vibration = new CheckBox(this);
         vibration.setText(R.string.vibration);
         content.addView(vibration);
+        reacting = new CheckBox(this);
+        reacting.setText(R.string.reacting);
+        content.addView(reacting);
+        ignoring = new CheckBox(this);
+        ignoring.setText(R.string.ignoring);
+        content.addView(ignoring);
+        excludeOthers(vibration, reacting, ignoring);
 
         start = new Button(this);
         start.setText(R.string.start);
@@ -110,6 +119,19 @@ public final class MainActivity extends Activity {
         content.addView(stop);
         status = addText(content, "");
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+    }
+
+    /** Each of these vibrates in its own way, so checking one unchecks the rest. */
+    private static void excludeOthers(CheckBox... boxes) {
+        for (CheckBox box : boxes) {
+            box.setOnCheckedChangeListener((view, checked) -> {
+                for (CheckBox other : boxes) {
+                    if (checked && other != view) {
+                        other.setChecked(false);
+                    }
+                }
+            });
+        }
     }
 
     private RadioGroup addChoices(LinearLayout content, int orientation) {
@@ -163,6 +185,8 @@ public final class MainActivity extends Activity {
         name.setEnabled(enabled);
         ultrasound.setEnabled(enabled);
         vibration.setEnabled(enabled);
+        reacting.setEnabled(enabled);
+        ignoring.setEnabled(enabled);
         start.setEnabled(enabled);
     }
 
@@ -234,7 +258,9 @@ public final class MainActivity extends Activity {
 
     private void launchRecording() {
         Intent intent = new Intent(this, RecordingService.class);
-        intent.putExtra(RecordingService.MEASUREMENT_NAME, name.getText().toString().trim());
+        String label = reacting.isChecked() ? "_반응" : ignoring.isChecked() ? "_무반응" : "";
+        intent.putExtra(RecordingService.MEASUREMENT_NAME, name.getText().toString().trim() + label);
+        intent.putExtra(RecordingService.ALERTS, !label.isEmpty());
         intent.putExtra(RecordingService.ULTRASOUND, ultrasound.isChecked());
         intent.putExtra(RecordingService.VIBRATION, vibration.isChecked());
         setInputsEnabled(false);

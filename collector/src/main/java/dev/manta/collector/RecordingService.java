@@ -18,6 +18,8 @@ import android.hardware.TriggerEvent;
 import android.hardware.TriggerEventListener;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -28,6 +30,7 @@ import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Log;
 
 import java.io.BufferedWriter;
@@ -46,12 +49,18 @@ public final class RecordingService extends Service implements SensorEventListen
     static final String MEASUREMENT_NAME = "measurement_name";
     static final String ULTRASOUND = "ultrasound";
     static final String VIBRATION = "vibration";
+    static final String ALERTS = "alerts";
     private static final String STOP = "dev.manta.collector.STOP";
     private static final String CHANNEL = "recording";
     private static final long SESSION_MS = 5 * 60 * 1000;
     private static final int SAMPLE_PERIOD_US = 20_000;
     private static final long VIBRATION_SESSION_MS = 40_000;
     private static final long VIBRATION_EVERY_MS = 2_500;
+    // Leaves time to react and put the phone back, and varies so that nobody can expect the next one.
+    private static final long ALERT_EVERY_MS = 15_000;
+    private static final long ALERT_VARIES_MS = 5_000;
+    // The same as SituationAlert in the app.
+    private static final long SOUND_WAIT_MS = 5_000;
     // The same as SituationAlert.vibrate in the app at full strength.
     private static final long[] VIBRATION_MS = {500, 150, 500};
     private static final int[] VIBRATION_AMPLITUDE = {255, 0, 255};
@@ -75,6 +84,12 @@ public final class RecordingService extends Service implements SensorEventListen
     private boolean useUltrasound;
     private UltrasoundProbe ultrasound;
     private boolean useVibration;
+    private boolean useAlerts;
+    private MotionChange motion;
+    private boolean litBefore;
+    private Ringtone ringtone;
+    private int reactions;
+    private int sounds;
     private int microphoneStatus = R.string.mic_unavailable;
     private double ultrasoundRise = Double.NaN;
     private BufferedWriter csv;
@@ -151,6 +166,21 @@ public final class RecordingService extends Service implements SensorEventListen
         }
     };
 
+    /** Rings as the app does when nobody reacted to the vibration. */
+    private final Runnable ring = () -> {
+        if (power.isInteractive() && !litBefore) {
+            alertEnds("reaction_screen");
+            return;
+        }
+        ringtone = RingtoneManager.getRingtone(this, Settings.System.DEFAULT_NOTIFICATION_URI);
+        if (ringtone != null) {
+            // The app mutes notification sounds while it has notification access.
+            ringtone.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
+            ringtone.play();
+        }
+        alertEnds("sound");
+    };
+
     private final Runnable vibration = new Runnable() {
         @Override
         public void run() {
@@ -159,7 +189,13 @@ public final class RecordingService extends Service implements SensorEventListen
             getSystemService(Vibrator.class).vibrate(
                     VibrationEffect.createWaveform(VIBRATION_MS, VIBRATION_AMPLITUDE, -1),
                     new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build());
-            handler.postDelayed(this, VIBRATION_EVERY_MS);
+            if (useAlerts) {
+                motion.vibrationStarts(SystemClock.elapsedRealtimeNanos());
+                litBefore = power.isInteractive();
+                handler.postDelayed(ring, SOUND_WAIT_MS);
+            }
+            handler.postDelayed(this, useAlerts
+                    ? ALERT_EVERY_MS + (long) (Math.random() * ALERT_VARIES_MS) : VIBRATION_EVERY_MS);
         }
     };
 
@@ -188,6 +224,8 @@ public final class RecordingService extends Service implements SensorEventListen
             measurementName = csvText(name);
             useUltrasound = intent.getBooleanExtra(ULTRASOUND, false);
             useVibration = intent.getBooleanExtra(VIBRATION, false);
+            useAlerts = intent.getBooleanExtra(ALERTS, false);
+            motion = new MotionChange();
             sensors = getSystemService(SensorManager.class);
             power = getSystemService(PowerManager.class);
 
@@ -233,7 +271,9 @@ public final class RecordingService extends Service implements SensorEventListen
             }
             publishRecording();
             handler.post(heartbeat);
-            if (useVibration) {
+            if (useAlerts) {
+                handler.postDelayed(vibration, ALERT_EVERY_MS);
+            } else if (useVibration) {
                 handler.postDelayed(vibration, 1000);
             }
         } catch (IOException | RuntimeException failure) {
@@ -411,6 +451,19 @@ public final class RecordingService extends Service implements SensorEventListen
         }
     }
 
+    /** Records what came of an alert and starts to follow the movement before the next one. */
+    private void alertEnds(String outcome) {
+        handler.removeCallbacks(ring);
+        motion = new MotionChange();
+        if (outcome.equals("sound")) {
+            sounds++;
+        } else {
+            reactions++;
+        }
+        recordStatus(outcome, ",,,");
+        publishRecording();
+    }
+
     private void recordStatus(String kind, String columns) {
         try {
             writeRow(SystemClock.elapsedRealtimeNanos(), kind, columns, "", "");
@@ -447,6 +500,12 @@ public final class RecordingService extends Service implements SensorEventListen
     @Override
     public void onSensorChanged(SensorEvent event) {
         recordSample(event.sensor, event.timestamp, Integer.toString(event.accuracy), event.values);
+        if (useAlerts && event.sensor.getType() == Sensor.TYPE_ACCELEROMETER) {
+            String change = motion.add(event.timestamp, event.values);
+            if (change != null) {
+                alertEnds("reaction_" + change);
+            }
+        }
     }
 
     private boolean recordSample(Sensor sensor, long timestamp, String accuracy, float[] values) {
@@ -503,6 +562,9 @@ public final class RecordingService extends Service implements SensorEventListen
         if (!Double.isNaN(ultrasoundRise)) {
             input += getString(R.string.ultrasound_rise, ultrasoundRise);
         }
+        if (useAlerts) {
+            input += "\n" + getString(R.string.alert_counts, reactions, sounds);
+        }
         publish(getString(R.string.recording, activeSensors.size(), sensorColumns.size(), input, filename));
     }
 
@@ -543,6 +605,9 @@ public final class RecordingService extends Service implements SensorEventListen
             ultrasound.stop();
         }
         handler.removeCallbacksAndMessages(null);
+        if (ringtone != null) {
+            ringtone.stop();
+        }
         if (sensors != null) {
             if (watchingDynamicSensors) {
                 sensors.unregisterDynamicSensorCallback(dynamicSensors);
