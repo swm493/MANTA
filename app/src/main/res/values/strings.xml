@@ -27,7 +27,7 @@
     <string name="counts">실제 알림 %1$d개\n진동만으로 확인 %2$d개 · 반응이 없어 소리 냄 %3$d개</string>
     <string name="off">없음</string>
     <string name="limited">휴대폰의 무음, 진동 또는 방해 금지 모드 때문에 알림을 줄였습니다.</string>
-    <string name="demo_address">시연용 노트북 주소 (비우면 보내지 않음)\nUSB로 연결한 뒤 노트북 시연 페이지에 나온 주소를 적으세요. 앱 이름과 알림 방식을 보내며 알림 내용은 보내지 않습니다.</string>
+    <string name="demo_address">시연용 노트북 주소 (비우면 보내지 않음)\nUSB로 연결한 뒤 노트북 시연 페이지에 나온 주소를 적으세요. 앱 이름, 알림 방식, 움직임을 보내며 알림 내용은 보내지 않습니다.</string>
     <string name="demo_hint">예: 127.0.0.1:8770</string>
     <string name="demo_check">주소 저장하고 연결 확인</string>
     <string name="demo_checking">노트북에 연결하는 중입니다.</string>

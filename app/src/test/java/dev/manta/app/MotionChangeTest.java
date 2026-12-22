@@ -2,8 +2,11 @@ package dev.manta.app;
 
 import org.junit.Test;
 
+import java.util.List;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 public final class MotionChangeTest {
     private static final long STEP_NS = 20_000_000;
@@ -55,6 +58,16 @@ public final class MotionChangeTest {
     public void noticesStoppingAfterAWalk() {
         vibrateAfter(3);
         assertEquals("stopped", move(3, 0.1, 0, 9.8f));
+    }
+
+    @Test
+    public void evidenceEndsWithWhatChanged() {
+        vibrateAfter(0.01);
+        move(1.5, 0.01, 0, 9.8f);
+        assertEquals("moved", motion.add(now, new float[]{20, 0, 9.8f}));
+        List<?> trace = (List<?>) motion.evidence().get("trace");
+        double movement = (Double) ((List<?>) trace.get(trace.size() - 1)).get(1);
+        assertTrue(movement > (Double) motion.evidence().get("movedLimit"));
     }
 
     @Test

@@ -1,7 +1,11 @@
 package dev.manta.app;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Notices when the phone starts to move differently than just before the vibration. Takes raw acceleration, gravity
@@ -23,6 +27,7 @@ final class MotionChange {
     private static final double TOUCHED = 0.2;
     private static final double WALKING = 1.5;
     private static final double STOPPED_RATIO = 0.25;
+    private static final long TRACE_STEP_NS = 100_000_000;
 
     private record Sample(long timeNs, float x, float y, float z) {}
 
@@ -32,11 +37,16 @@ final class MotionChange {
     private Motion before;
     private double mostMovement;
     private double mostDegrees;
+    private long startNs;
     private long checkedFromNs;
+    /** Seconds since the vibration started, movement and degrees turned, for the demo page. */
+    private final List<List<Double>> trace = new ArrayList<>();
+    private long tracedNs;
 
     /** Call as the vibration starts. Until then the samples describe the phone as it was. */
     void vibrationStarts(long timeNs) {
         before = samples.size() < MIN_SAMPLES ? null : motion();
+        startNs = timeNs;
         checkedFromNs = timeNs + BLIND_MS * 1_000_000;
         samples.clear();
     }
@@ -59,13 +69,36 @@ final class MotionChange {
         double degrees = degreesBetween(before, now);
         mostMovement = Math.max(mostMovement, now.movement);
         mostDegrees = Math.max(mostDegrees, degrees);
-        if (degrees > TURNED_DEGREES) {
-            return "turned";
+        String change = degrees > TURNED_DEGREES ? "turned" : now.movement > movedLimit() ? "moved"
+                : now.movement < stoppedLimit() ? "stopped" : null;
+        if (change != null || timeNs - tracedNs >= TRACE_STEP_NS) {
+            trace.add(List.of((timeNs - startNs) / 1e9, now.movement, degrees));
+            tracedNs = timeNs;
         }
-        if (now.movement > (before.movement < LYING_STILL ? TOUCHED : Math.max(MOVED_RATIO * before.movement, MOVED))) {
-            return "moved";
+        return change;
+    }
+
+    private double movedLimit() {
+        return before.movement < LYING_STILL ? TOUCHED : Math.max(MOVED_RATIO * before.movement, MOVED);
+    }
+
+    /** 0 unless the phone was moving as in a walk. */
+    private double stoppedLimit() {
+        return before.movement > WALKING ? STOPPED_RATIO * before.movement : 0;
+    }
+
+    /** What the answer was based on, for the demo page. Empty without samples from before the vibration. */
+    Map<String, Object> evidence() {
+        Map<String, Object> evidence = new HashMap<>();
+        if (before != null) {
+            evidence.put("before", before.movement);
+            evidence.put("movedLimit", movedLimit());
+            evidence.put("stoppedLimit", stoppedLimit());
+            evidence.put("turnedLimit", TURNED_DEGREES);
+            evidence.put("fromSeconds", BLIND_MS / 1e3 + WINDOW_NS / 1e9);
+            evidence.put("trace", trace);
         }
-        return before.movement > WALKING && now.movement < STOPPED_RATIO * before.movement ? "stopped" : null;
+        return evidence;
     }
 
     /** The measurements so far, for checking the thresholds on a device. */

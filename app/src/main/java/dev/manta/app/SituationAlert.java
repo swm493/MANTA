@@ -223,7 +223,8 @@ final class SituationAlert implements SensorEventListener {
         wakeScreen();
         report(context.getString(R.string.rang, percent(AlertPolicy.SOUND_VOLUME)));
         DemoLink.send(context, "sound", "",
-                Map.of("rang", true, "sound", AlertPolicy.SOUND_VOLUME, "seconds", secondsSinceAlert()));
+                Map.of("rang", true, "sound", AlertPolicy.SOUND_VOLUME, "seconds", secondsSinceAlert(),
+                        "motion", vibrated ? motion.evidence() : Map.of()));
     }
 
     /** Someone reacted before the sound, so it is no longer needed. The demo page knows what each reaction means. */
@@ -235,7 +236,8 @@ final class SituationAlert implements SensorEventListener {
         count(AlertCounts.BEFORE_SOUND);
         report(context.getString(R.string.noticed));
         Log.i("MANTA", "Reaction: " + how + (vibrated ? ", " + motion.readings() : ""));
-        DemoLink.send(context, "sound", "", Map.of("rang", false));
+        DemoLink.send(context, "sound", "",
+                Map.of("rang", false, "motion", vibrated ? motion.evidence() : Map.of()));
         DemoLink.send(context, "reaction", "", Map.of("seconds", secondsSinceAlert(), "how", how));
     }
 

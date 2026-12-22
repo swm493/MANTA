@@ -20,11 +20,11 @@ h1 span{margin-left:.45em;font-size:.5em;font-weight:400;color:var(--muted);lett
 #link{color:var(--muted);font-size:14px;text-align:right}
 #link b{color:var(--ink);font-weight:600}
 
-main{display:grid;grid-template-columns:minmax(0,1.15fr) clamp(70px,9vw,150px) minmax(0,1fr);align-items:center;gap:clamp(16px,3vw,56px);min-height:0}
-#where{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:1vh;height:100%;min-height:0;padding:1vh 0 2vh}
-#scene{width:100%;height:100%;min-height:0;--phone:#fff;color:var(--rest);transition:color .3s}
+main{display:grid;grid-template-columns:clamp(190px,24vw,360px) clamp(70px,9vw,150px) minmax(0,1fr);align-items:center;gap:clamp(16px,3vw,56px);min-height:0}
+#where{display:grid;justify-items:center;gap:2vh}
+#scene{width:100%;height:clamp(110px,23vh,210px);--phone:#fff;color:var(--rest);transition:color .3s}
 #scene.sure{color:var(--ink);--phone:var(--accent)}
-#place{display:flex;align-items:baseline;gap:.4em;font-size:clamp(24px,5vh,52px);font-weight:700;line-height:1.1;letter-spacing:-.02em;color:var(--rest);white-space:nowrap}
+#place{display:flex;align-items:baseline;gap:.4em;font-size:clamp(20px,3.3vh,30px);font-weight:700;line-height:1.1;letter-spacing:-.02em;color:var(--rest);white-space:nowrap}
 #place.sure{color:var(--ink)}
 #place b{color:inherit;font-weight:700}#place.sure b{color:var(--accent)}
 
@@ -34,18 +34,16 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) clamp(70px,9vw,150px) m
 #line svg{position:absolute;right:-9px;top:50%;width:34px;height:34px;transform:translateY(-50%);stroke-width:4;color:var(--rest)}
 #line.done svg{color:var(--accent)}
 
-#alerts{display:grid;gap:clamp(14px,3.2vh,40px)}
-.alert{display:grid;grid-template-columns:clamp(48px,9vh,96px) minmax(0,1fr);align-items:center;gap:clamp(16px,2.2vw,38px);color:var(--rest)}
-.alert.on{color:var(--ink)}
-.alert>svg{width:100%;stroke-width:1.5}
+#alerts{display:grid;gap:clamp(34px,6vh,60px)}
+#evidence{display:grid;gap:6px;color:var(--muted);font-size:15px}
+#evidence .plot{height:clamp(190px,33vh,340px)}
+#because{color:var(--ink);font-size:clamp(15px,2.3vh,19px);font-weight:600}
+.plot .title{fill:var(--ink);font-size:15px;font-weight:700}.plot .blind{fill:var(--faint);stroke:none}
+.plot .reacted{stroke:var(--ink);stroke-width:2}.plot .hit{fill:var(--accent);stroke:#fff;stroke-width:2.5}
+.alert{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:15px}
+.alert>svg{width:44px;height:44px;stroke-width:1.6;color:var(--rest)}
+.alert b{color:var(--ink);font-size:clamp(20px,3.3vh,30px)}
 .alert.on>svg{color:var(--accent)}
-.bar{position:relative;height:clamp(14px,3vh,26px);border-radius:99px;background:var(--faint)}
-.bar i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--accent);transition:width .35s ease-out}
-.bar i.cut{background:none;border:2px dashed var(--muted)}
-.alert:not(.on) .name{color:var(--muted)}
-.name{position:absolute;left:0;bottom:calc(100% + 7px);font-size:clamp(15px,2.4vh,20px);font-weight:600;white-space:nowrap}
-.why{position:absolute;right:0;bottom:calc(100% + 7px);display:flex;gap:9px;color:var(--ink)}
-.why svg{width:26px;height:26px;stroke-width:1.8}
 
 #analysis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,72px);min-height:0;border-top:1px solid var(--faint);padding-top:clamp(10px,2vh,20px)}
 .panel{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;min-width:0;min-height:0;color:var(--muted);font-size:15px}
@@ -92,7 +90,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .past .marks .on{color:var(--accent)}
 
 @media(min-width:900px) and (min-height:560px){body{height:100dvh;overflow:hidden}}
-@media(max-width:899px),(max-height:559px){body{grid-template-rows:none;gap:18px}#scene{height:240px}.plot{height:170px}#history{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+@media(max-width:899px),(max-height:559px){body{grid-template-rows:none;gap:18px}.plot{height:170px}#history{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 @media(max-width:640px){main,#analysis{grid-template-columns:1fr;gap:26px}#line{margin-right:9px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -112,8 +110,12 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
   <symbol id="UNCERTAIN" viewBox="0 0 240 200"><rect x="78" y="12" width="84" height="176" rx="16" style="fill:var(--phone)"/><circle cx="120" cy="100" r="46" fill="#fff"/><path d="M106 90q0-15 14-15t14 13q0 8-8 12-6 3-6 11"/><circle cx="120" cy="124" r="1.500"/></symbol>
   <symbol id="burst" viewBox="0 0 240 200"><path d="M64 44V34q0-14 14-14h118q14 0 14 14v54q0 14-14 14h-8M38 72V62q0-14 14-14h118q14 0 14 14v54q0 14-14 14h-8"/><path d="M26 76h118q14 0 14 14v50q0 14-14 14H76l-28 24v-24H26q-14 0-14-14V90q0-14 14-14z" fill="#fff"/><path d="M66 98l38 34M104 98l-38 34"/></symbol>
   <symbol id="phone_default" viewBox="0 0 240 200"><rect x="78" y="12" width="84" height="176" rx="16" style="fill:var(--phone)"/><g fill="#fff"><path d="M98 76h44M98 122h44"/><circle cx="128" cy="76" r="10"/><circle cx="110" cy="122" r="10"/></g></symbol>
-  <symbol id="WAITING" viewBox="0 0 240 200"><path d="M70 138V94q0-50 50-50t50 50v44l16 18H54zM104 176q16 14 32 0M120 44V32"/></symbol>
-  <symbol id="ALERTING" viewBox="0 0 240 200"><use href="#WAITING" width="240" height="200"/></symbol>
+  <!-- What the phone is doing since the app stopped judging the place. -->
+  <symbol id="idle" viewBox="0 0 240 200"><rect x="78" y="12" width="84" height="176" rx="16" style="fill:var(--phone)"/><path d="M108 170h24"/></symbol>
+  <symbol id="measuring" viewBox="0 0 240 200"><rect x="78" y="12" width="84" height="176" rx="16" style="fill:var(--phone)"/><path d="M90 100h12l10-28 16 56 10-28h12"/></symbol>
+  <symbol id="buzzing" viewBox="0 0 240 200"><rect x="78" y="12" width="84" height="176" rx="16" style="fill:var(--phone)"/><path d="M58 60l-12 13 12 14-12 13 12 14-12 13 12 13M182 60l12 13-12 14 12 13-12 14 12 13-12 13"/></symbol>
+  <symbol id="noticed" viewBox="0 0 240 200"><rect x="78" y="12" width="84" height="176" rx="16" style="fill:var(--phone)"/><circle cx="120" cy="100" r="33" fill="#fff"/><path d="M104 101l11 12 21-25"/></symbol>
+  <symbol id="ringing" viewBox="0 0 240 200"><rect x="78" y="12" width="84" height="176" rx="16" style="fill:var(--phone)"/><path d="M97 89v22h13l18 15V74l-18 15z" fill="#fff"/><path d="M141 87q9 13 0 26M176 70q18 30 0 60M196 54q28 46 0 92"/></symbol>
   <!-- Icons, 24x24 -->
   <symbol id="screen" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M2.500 7l1.500.8M2 12h2M2.500 17l1.500-.8M21.500 7l-1.500.8M22 12h-2M21.500 17l-1.500-.8"/></symbol>
   <symbol id="vibration" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M5 8l-2 2 2 2-2 2 2 2M19 8l2 2-2 2 2 2-2 2"/></symbol>
@@ -135,9 +137,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
   <div id="link" role="status"></div>
 </header>
 <main>
-  <section id="where" aria-label="판단한 상황"><svg id="scene" viewBox="0 0 240 200" stroke-width="5" aria-hidden="true"><use width="240" height="200"/></svg><p id="place"></p></section>
+  <section id="where" aria-label="폰의 상태"><svg id="scene" viewBox="0 0 240 200" stroke-width="5" aria-hidden="true"><use width="240" height="200"/></svg><p id="place"></p></section>
   <div id="line" aria-hidden="true"><i></i><svg viewBox="0 0 24 24"><use href="#next"/></svg></div>
-  <section id="alerts" aria-label="낸 알림"></section>
+  <section id="alerts" aria-label="반응 판단과 소리"><div id="evidence"><div class="plot" id="comparison" role="img" aria-label="진동한 뒤의 움직임과 각도 변화"></div><p id="because"></p></div><div id="volume"></div></section>
 </main>
 <section id="analysis">
   <div class="panel" id="reaction"><div class="row"><h2>사람의 반응</h2><span id="answer"></span></div><div id="axis"></div></div>
@@ -154,9 +156,8 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 const $ = id => document.getElementById(id);
 // What the phone took as a reaction.
 const HOW = {button: '전원 버튼', unlocked: '잠금 해제', dismissed: '알림 지움', turned: '폰의 각도가 바뀜', moved: '갑자기 움직임', stopped: '움직임이 멈춤'};
-const VISUAL = {NONE: '없음', BANNER: '배너만', WAKE_SCREEN: '켜기'};
 // Name and the key of the CNN's percentage. Apps since 2026-12-22 send only LOOKING and ALERTING, without a CNN.
-const PLACES = {LOOKING: ['보는 중'], ALERTING: ['안 보는 중'], HELD: ['손', 'held'], OUTSIDE: ['책상', 'outside'], INSIDE: ['주머니·가방', 'inside'], UNCERTAIN: ['불확실']};
+const PLACES = {LOOKING: ['폰을 쓰는 중'], HELD: ['손', 'held'], OUTSIDE: ['책상', 'outside'], INSIDE: ['주머니·가방', 'inside'], UNCERTAIN: ['불확실']};
 const SKIPPED = {burst: '몰림 차단', phone_default: '폰 설정대로'};
 const JUDGED = ['HELD', 'OUTSIDE', 'INSIDE'];
 // Details of another event, not alerts of their own.
@@ -197,29 +198,32 @@ function art(id, className = '', label = '') {
   return node;
 }
 
-/** Strengths from 0 to 1. Apps that send no ambient sound still send steps: vibration 0-3 and sound 0-2. */
-function strengths(event, alert) {
-  if (!alert) return {visual: 'NONE', screen: 0, vibration: 0, sound: 0};
-  const steps = !('ambient' in event);
-  return {visual: alert.visual, screen: alert.visual === 'NONE' ? 0 : 1,
-    vibration: alert.vibration / (steps ? 3 : 1), sound: alert.sound / (steps ? 2 : 1)};
-}
-
 const percent = value => `${Math.round(value * 100)}%`;
-const share = value => value ? percent(value) : '없음';
 const time = event => new Date(event.at).toLocaleTimeString('en-GB');
+
+/** What the phone is doing, as a drawing and words. Null for older apps, which judged where the phone was. */
+function stage(event) {
+  if (event.situation !== 'ALERTING') return null;
+  if (event.rang) return ['ringing', '반응 없어 소리 냄'];
+  if (event.rang === false) return ['noticed', '진동에 반응함'];
+  if (!event.lateSound) return event.alert.vibration ? ['buzzing', '진동만 함'] : ['idle', '알리지 않음'];
+  if (!event.alert.vibration) return ['idle', '소리 내기 직전'];
+  const since = Date.now() - event.at - (event.beforeMs ?? 0);
+  return since < 0 ? ['measuring', '움직임 재는 중'] : since < 9_000 ? ['buzzing', '진동 후 반응 확인 중'] : ['idle', '결과를 받지 못함'];
+}
 
 function renderPlace(event, chances) {
   const sensing = event?.kind === 'sensing';
-  let id = event?.kind === 'decided' ? event.situation : event?.kind in SKIPPED ? event.kind : 'WAITING';
+  let id = event?.kind === 'decided' ? event.situation : event?.kind in SKIPPED ? event.kind : 'idle';
   // While sensing, show in grey the place that the CNN leans to.
   if (sensing && chances) id = JUDGED.reduce((a, b) => chances[PLACES[a][1]] >= chances[PLACES[b][1]] ? a : b);
+  const [drawing = id, words] = event?.kind === 'decided' && stage(event) || [];
   const sure = Boolean(event) && !sensing;
   const key = PLACES[id]?.[1];
-  $('scene').firstElementChild.setAttribute('href', `#${id}`);
+  $('scene').firstElementChild.setAttribute('href', `#${drawing}`);
   $('scene').classList.toggle('sure', sure);
   $('place').className = sure ? 'sure' : '';
-  $('place').replaceChildren(el('span', PLACES[id]?.[0] ?? SKIPPED[id] ?? (sensing ? '감지 중' : '')));
+  $('place').replaceChildren(el('span', words ?? PLACES[id]?.[0] ?? SKIPPED[id] ?? (sensing ? '알림 준비 중' : '')));
   if (key && chances) $('place').append(el('b', percent(chances[key])));
 }
 
@@ -238,7 +242,7 @@ function settleSound(event, all) {
       alert.soundSeconds = event.seconds;
       // Older apps fixed the volume before the wait, later ones measured light and sound during it.
       if (event.rang) alert.alert.sound = event.sound ?? alert.lateSound;
-      if (event.screen) alert.alert.visual = alert.planned.visual = 'WAKE_SCREEN';
+      alert.motion = event.motion;
       if ('sound' in event) {
         alert.planned.sound = event.sound;
         Object.assign(alert, {ambient: event.ambient, lux: event.lux});
@@ -356,42 +360,89 @@ function drawCharts() {
   }));
 }
 
-/** Why part of an alert was taken away, as icons. The dashed part of a bar shows how much. */
-function reasons(event, bit) {
+/** Why there was no sound. */
+function reasons(event) {
   const list = [];
-  if (!(event.methods & 1 << bit) && (bit || event.alert.visual !== event.planned.visual)) list.push(['user', '사용자가 이 앱에서 끔']);
-  if (event.doNotDisturb) list.push(['moon', '방해 금지']);
-  if (event.meeting && bit) list.push(['calendar', '일정 중']);
-  if (event.ringer === 0 && bit) list.push(['mute', '무음 모드']);
-  if (event.ringer === 1 && bit === 2) list.push(['vibration', '진동 모드']);
-  if (event.lateSound && !event.rang && bit === 2) list.push(event.rang === false ? ['screen', '반응이 있어 소리 안 냄'] : ['clock', '반응을 기다리는 중']);
+  if (!(event.methods & 1 << 2)) list.push('사용자가 이 앱에서 끔');
+  if (event.doNotDisturb) list.push('방해 금지');
+  if (event.meeting) list.push('일정 중');
+  if (event.ringer === 0) list.push('무음 모드');
+  if (event.ringer === 1) list.push('진동 모드');
+  if (event.lateSound && !event.rang) list.push(event.rang === false ? '반응이 있었음' : '반응을 기다리는 중');
   return list;
 }
 
-function renderAlerts(event) {
-  const decided = event?.kind === 'decided';
-  const alert = strengths(event, decided && event.alert);
-  const planned = strengths(event, decided && event.planned);
-  $('alerts').replaceChildren(...[['screen', '화면', VISUAL[alert.visual]], ['vibration', '진동', share(alert.vibration)],
-    ['sound', '소리', share(alert.sound)]].map(([key, name, words], bit) => {
-    const row = el('div', undefined, alert[key] ? 'alert on' : 'alert');
-    const bar = el('div', undefined, 'bar');
-    bar.append(el('span', `${name} ${words}`, 'name'));
-    const fill = (value, className) => {
-      const part = el('i', undefined, className);
-      part.style.width = percent(Math.min(1, value));
-      bar.append(part);
-    };
-    if (planned[key] > alert[key]) {
-      fill(planned[key], 'cut');
-      const why = el('div', undefined, 'why');
-      why.append(...reasons(event, bit).map(([icon, label]) => art(icon, '', label)));
-      bar.append(why);
+/** Only whether it rang: the loudness, the vibration and the screen are the same every time. */
+function renderVolume(event) {
+  if (event?.kind !== 'decided') return $('volume').replaceChildren();
+  const rang = event.alert.sound > 0;
+  const row = el('div', undefined, rang ? 'alert on' : 'alert');
+  row.append(art(rang ? 'sound' : 'mute'), el('b', rang ? '소리 남' : '소리 안 남'));
+  if (!rang) row.append(el('span', reasons(event)[0] ?? ''));
+  $('volume').replaceChildren(row);
+}
+
+/** In one sentence, why the phone did or did not take it as a reaction. */
+function because(event) {
+  if (event?.kind !== 'decided') return '';
+  if (event.situation === 'LOOKING') return '폰을 쓰는 중이라 재지 않음';
+  if (!event.lateSound) return '소리를 내지 않는 알림이라 재지 않음';
+  if (event.rang === undefined) return Date.now() - event.at < 9_000 ? '반응을 기다리는 중' : '결과를 받지 못함';
+  const {trace, before, movedLimit, stoppedLimit, turnedLimit} = event.motion ?? {};
+  const [, movement, degrees] = trace?.at(-1) ?? [];
+  const amount = value => value.toFixed(2);
+  if (trace?.length && event.how === 'turned') return `각도가 ${Math.round(degrees)}° 바뀜 (기준: ${turnedLimit}° 초과)`;
+  if (trace?.length && event.how === 'moved') return `움직임이 커짐: ${amount(movement)} (진동 전 ${amount(before)}, 기준 ${amount(movedLimit)} 초과)`;
+  if (trace?.length && event.how === 'stopped') return `움직임이 줄어듦: ${amount(movement)} (진동 전 ${amount(before)}, 기준 ${amount(stoppedLimit)} 미만)`;
+  if (!event.rang) return HOW[event.how] ? `반응: ${HOW[event.how]}` : '반응이 있음 (이유는 기록 없음)';
+  return trace?.length ? '움직임과 각도가 모두 기준 안이고, 버튼도 누르지 않음' : '반응이 없음 (움직임 기록 없음)';
+}
+
+/** What the phone compared during the wait: movement and turning, each with the limits that count as a reaction. */
+function renderEvidence(event) {
+  $('because').textContent = because(event);
+  const wait = (event?.waitMs || 5_000) / 1_000;
+  const {trace = [], before, movedLimit, stoppedLimit, turnedLimit, fromSeconds = 2.4} = event?.motion ?? {};
+  const {clientWidth: width, clientHeight: height} = $('comparison');
+  if (!width) return; // The page is not laid out yet.
+  const svg = shape('svg', {class: 'lines', viewBox: `0 0 ${width} ${height}`});
+  const LEFT = 4;
+  const RIGHT = 106; // For the names of the limits.
+  const end = width - RIGHT;
+  const x = at => LEFT + (end - LEFT) * Math.min(1, at / wait);
+  const floor = height - 20;
+  const half = floor / 2;
+  const reacted = event?.kind === 'decided' ? event.reaction : undefined;
+  [['움직임 (m/s²)', 1, [[movedLimit, '넘으면 반응'], [stoppedLimit, '아래면 반응'], [before, '진동 전']], ['moved', 'stopped']],
+    ['각도 변화 (°)', 2, [[turnedLimit, '넘으면 반응']], ['turned']]].forEach(([name, column, limits, hows], i) => {
+    const base = half * (i + 1) - 4;
+    const top = half * i + 26;
+    const known = limits.filter(([value]) => value);
+    const most = Math.max(...known.map(([value]) => value), ...trace.map(point => point[column]), .001) * 1.1;
+    const y = value => base - value / most * (base - top);
+    svg.append(shape('rect', {class: 'blind', x: x(0), y: top, width: x(fromSeconds) - x(0), height: base - top, rx: 6}),
+      shape('text', {class: 'title', x: LEFT, y: top - 9}, name),
+      shape('path', {class: 'grid', d: `M${x(0)} ${base}H${end}`}));
+    if (!i) svg.append(shape('text', {x: x(fromSeconds / 2), y: (top + base) / 2 + 4, 'text-anchor': 'middle'}, '진동 중이라 안 봄'));
+    // From the top down, pushed apart so that the names do not overlap.
+    let above = -Infinity;
+    for (const [value, words] of [...known].sort((a, b) => b[0] - a[0])) {
+      above = Math.max(y(value) + 4, above + 15);
+      svg.append(shape('path', {class: 'limit', d: `M${x(0)} ${y(value)}H${end}`}),
+        shape('text', {x: end + 6, y: above}, `${words} ${value < 10 && column === 1 ? value.toFixed(2) : Math.round(value)}`));
     }
-    if (alert[key]) fill(alert[key], '');
-    row.append(art(key === 'sound' && !alert.sound ? 'mute' : key), bar);
-    return row;
-  }));
+    if (trace.length) {
+      svg.append(shape('path', {class: 'lead', d: trace.map((point, at) => `${at ? 'L' : 'M'}${x(point[0]).toFixed(1)} ${y(point[column]).toFixed(1)}`).join('')}));
+    }
+    if (reacted !== undefined) svg.append(shape('path', {class: 'reacted', d: `M${x(reacted)} ${top}V${base}`}));
+    if (trace.length && hows.includes(event.how)) {
+      svg.append(shape('circle', {class: 'hit', cx: x(trace.at(-1)[0]), cy: y(trace.at(-1)[column]), r: 8}));
+    }
+  });
+  for (let second = 0; second <= wait; second++) {
+    svg.append(shape('text', {x: x(second), y: height - 2, 'text-anchor': second ? 'middle' : 'start'}, second ? `${second}초` : '진동 0초'));
+  }
+  $('comparison').replaceChildren(svg);
 }
 
 function renderReadings(event) {
@@ -408,6 +459,7 @@ function renderReadings(event) {
 /** When the phone alerted and when someone reacted, in seconds since the vibration. */
 function renderReaction(event) {
   const seconds = value => `${value.toFixed(1)}초`;
+  renderEvidence(event);
   const tracked = event?.lateSound;
   $('axis').hidden = !tracked;
   if (!tracked) {
@@ -441,9 +493,9 @@ function renderReaction(event) {
 function spoken(event) {
   if (!event) return '알림 기다리는 중';
   if (event.kind !== 'decided') return `${event.source}: ${SKIPPED[event.kind] ?? '감지 중'}`;
-  const {visual, vibration, sound} = strengths(event, event.alert);
-  const why = [...new Set([0, 1, 2].flatMap(bit => reasons(event, bit).map(([, label]) => label)))];
-  return [`${event.source}: ${PLACES[event.situation][0]}`, `화면 ${VISUAL[visual]}, 진동 ${share(vibration)}, 소리 ${share(sound)}`, ...why].join('. ');
+  const rang = event.alert.sound > 0;
+  return [`${event.source}: ${stage(event)?.[1] ?? PLACES[event.situation][0]}`, rang ? '소리 남' : '소리 안 남', because(event),
+    ...rang ? [] : reasons(event)].filter(Boolean).join('. ');
 }
 
 function renderHistory(past) {
@@ -462,19 +514,18 @@ let listed = [];
 function buildHistory(past) {
   listed = past;
   $('history').replaceChildren(...past.map(event => {
-    const alert = strengths(event, event.alert);
     const item = el('button', undefined, 'past');
     item.type = 'button';
     item.onclick = () => pick(event === picked ? null : event);
     item.title = `${time(event)} ${spoken(event)}`;
     const marks = el('div', undefined, 'marks');
-    marks.append(...['screen', 'vibration', 'sound'].map(key => art(key, alert[key] ? 'on' : '')));
+    marks.append(event.alert?.sound ? art('sound', 'on') : art('mute'));
     const key = PLACES[event.situation]?.[1];
     if (key && event.chances) marks.append(el('span', percent(event.chances[key])));
     if (event.reaction !== undefined) marks.append(el('span', `${event.reaction.toFixed(1)}초`));
     const text = el('div');
     text.append(el('p', event.source), marks);
-    item.append(art(event.kind === 'decided' ? event.situation : event.kind, 'mini', item.title), text);
+    item.append(art(event.kind === 'decided' ? stage(event)?.[0] ?? event.situation : event.kind, 'mini', item.title), text);
     return item;
   }));
 }
@@ -491,7 +542,7 @@ function render() {
   const decided = event?.kind === 'decided';
   const sensing = event?.kind === 'sensing';
   renderPlace(event, decided ? event.chances : sensing ? live : null);
-  renderAlerts(event);
+  renderVolume(event);
   renderReadings(event);
   renderReaction(event);
   $('source').textContent = event?.source ?? 'MANTA';
@@ -521,7 +572,10 @@ function renderLink() {
 
 function tick() {
   const event = events.filter(item => item.kind !== 'hello').at(-1);
-  if ((picked ?? event)?.kind === 'decided') renderReaction(picked ?? event);
+  if ((picked ?? event)?.kind === 'decided') {
+    renderReaction(picked ?? event);
+    renderPlace(picked ?? event, (picked ?? event).chances);
+  }
   if (picked || event?.kind !== 'sensing') return;
   const elapsed = Date.now() - event.at;
   progress(Math.min(1, elapsed / event.sensingMs), false);
@@ -530,7 +584,7 @@ function tick() {
   $('seconds').textContent = elapsed > event.sensingMs + 35_000 ? '폰 응답 없음' : `${(elapsed / 1000).toFixed(1)}초`;
 }
 setInterval(tick, 100);
-addEventListener('resize', drawCharts);
+addEventListener('resize', render);
 addEventListener('keydown', event => event.key === 'Escape' && pick(null));
 $('back').onclick = () => pick(null);
 
