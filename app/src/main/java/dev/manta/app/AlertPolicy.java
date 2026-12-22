@@ -11,7 +11,7 @@ final class AlertPolicy {
      * As loud as the phone's notification volume set to this share of its steps, whatever the user has set (user,
      * 2026-12-23). Only the silent and vibrate modes, do not disturb and a volume of 0 keep it quiet.
      */
-    static final double SOUND_VOLUME = 0.7;
+    static final double SOUND_VOLUME = 1;
     private static final double MUTED_DECIBELS = -96;
 
     /** Vibration is the share of the strongest amplitude, and sound whether to ring if nobody reacts. */

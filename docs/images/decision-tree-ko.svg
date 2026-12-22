@@ -64,6 +64,6 @@
 <text x="260" y="738.0" class="l">아니오</text>
 <rect x="85.0" y="757.0" width="290" height="66" rx="7" class="o"/>
 <text x="230" y="771.0" class="">소리 한 번</text>
-<text x="230" y="790.0" class="">항상 같은 크기(70%)</text>
+<text x="230" y="790.0" class="">항상 최대 크기(100%)</text>
 <text x="230" y="809.0" class="">폰의 알림 음량과 무관</text>
 </svg>
