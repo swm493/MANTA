@@ -25,7 +25,7 @@ Until 2026-12-22 a CNN judged whether the phone was in the hand, on a desk, or i
 2. **Silent notification** (ongoing status, call, etc.)? MANTA stays silent.
 3. **Burst?** If the chat is muted or this is its 5th notification within 10 s, no alert; only that chat is muted for 1 minute.
 4. **Phone in use?** Banner only.
-5. **Limits:** during a calendar event (option on) 30% vibration and no sound. Then drop the methods the user turned off for the app, and apply the phone's silent, vibrate and Do Not Disturb modes.
+5. **Limits:** drop the methods the user turned off for the app, and apply the phone's silent, vibrate and Do Not Disturb modes. The calendar is not used: how much an event matters differs by event and by person.
 6. **Vibrate**, wait 3 s for a reaction, then **ring** once without one.
 
 The first screen counts real alerts answered before the sound, after it, and not within 30 s. Only the counts are stored.
