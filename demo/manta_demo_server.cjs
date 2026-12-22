@@ -5,7 +5,6 @@ const {execFile} = require('node:child_process');
 const {appendFileSync, existsSync, mkdirSync, readFileSync} = require('node:fs');
 const {readFile} = require('node:fs/promises');
 const {createServer} = require('node:http');
-const {networkInterfaces} = require('node:os');
 const path = require('node:path');
 
 const PORT = Number(process.env.MANTA_DEMO_PORT || 8770);
@@ -17,12 +16,6 @@ const KINDS = new Set(['hello', 'sensing', 'judging', 'decided', 'sound', 'react
 const events = [];
 let log = null;
 const viewers = new Set();
-
-function phoneAddresses(port) {
-  return Object.entries(networkInterfaces()).flatMap(([name, addresses]) => addresses
-    .filter(address => address.family === 'IPv4' && !address.internal)
-    .map(address => ({name, address: `${address.address}:${port}`})));
-}
 
 /** Drops the oldest alert together with the CNN answers that led to it. */
 function keep(event) {
@@ -102,7 +95,7 @@ const server = createServer(async (req, res) => {
     }
     if (req.url === '/api/stream') {
       res.writeHead(200, {'Content-Type': 'text/event-stream; charset=utf-8'});
-      write(res, 'start', {addresses: phoneAddresses(server.address().port), events});
+      write(res, 'start', {events});
       viewers.add(res);
       return res.on('close', () => viewers.delete(res));
     }
@@ -123,10 +116,11 @@ if (require.main === module) {
     console.error(`Could not start the MANTA demo on port ${PORT}: ${error.message}`);
     process.exitCode = 1;
   });
-  server.listen(PORT, '0.0.0.0', () => {
+  // Only this laptop can connect. The phone arrives here through adb reverse over USB.
+  server.listen(PORT, '127.0.0.1', () => {
     const page = `http://127.0.0.1:${PORT}/`;
     console.log(`MANTA demo: ${page}`);
-    for (const {name, address} of phoneAddresses(PORT)) console.log(`Phone address (${name}): ${address}`);
+    console.log(`Phone over USB: run adb reverse tcp:${PORT} tcp:${PORT}, then enter 127.0.0.1:${PORT} in the app`);
     if (process.argv.includes('--open') && process.platform === 'win32') {
       execFile('rundll32.exe', ['url.dll,FileProtocolHandler', page], {windowsHide: true}, error => {
         if (error) console.log(`Open ${page} in your browser.`);

@@ -23,7 +23,7 @@ public final class AlertService extends Service {
     private static final String QUIET_CHANNEL = "quiet";
     private static final int SENSING_NOTIFICATION = 1;
     private static final int ALERT_NOTIFICATION = 2;
-    private static final long DELAY_MS = 10_000;
+    private static final long DELAY_MS = 5_000;
 
     static boolean running;
     static String status;

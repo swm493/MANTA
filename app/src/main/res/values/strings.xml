@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MANTA</string>
-    <string name="instructions">버튼을 누르고 10초 안에 휴대폰을 원하는 곳에 두세요. 바로 진동하고, 3초 안에 화면을 켜거나 알림을 지우지 않으면 소리를 한 번 내고 화면을 켭니다. 화면이 켜져 있고 잠금이 풀려 있으면 배너만 띄웁니다.</string>
+    <string name="instructions">버튼을 누르고 5초 안에 휴대폰을 원하는 곳에 두세요. 1초 동안 움직임을 잰 뒤 진동하고 화면을 켭니다. 5초 안에 전원 버튼을 누르거나 잠금을 풀거나 알림을 지우거나 폰을 움직이지 않으면 소리를 한 번 냅니다. 화면이 켜져 있고 잠금이 풀려 있으면 배너만 띄웁니다.</string>
     <string name="open_apps">앱별 알림 설정</string>
     <string name="apps_instructions">앱마다 MANTA에 맡길지 정합니다. 맡긴 앱은 진동하고 반응이 없으면 소리를 내며, 체크한 방식만 씁니다. 맡기지 않은 앱은 폰에 설정된 소리와 진동을 그대로 냅니다. 처음에는 모든 앱을 맡깁니다.</string>
     <string name="leave_to_manta">MANTA에 맡기기</string>
@@ -13,27 +13,26 @@
     <string name="open_access">알림 접근 설정 열기</string>
     <string name="real_alert">받은 알림: %1$s\n%2$s</string>
     <string name="burst_muted">받은 알림: %1$s\n알림이 몰려와 이 대화방을 1분 동안 막았습니다.</string>
-    <string name="send">10초 뒤 시험 알림</string>
+    <string name="send">5초 뒤 시험 알림</string>
     <string name="ready">알림을 보내면 어떻게 알렸는지 여기에 표시합니다.</string>
-    <string name="preparing">10초 뒤 알림을 보냅니다. 휴대폰을 원하는 곳에 두세요.</string>
+    <string name="preparing">5초 뒤 알림을 보냅니다. 휴대폰을 원하는 곳에 두세요.</string>
     <string name="start_error">알림을 준비하지 못했습니다.</string>
     <string name="notification_permission_required">알림 권한이 필요합니다. 시스템 설정에서 MANTA 알림을 허용하세요.</string>
     <string name="result">%1$s\n진동 %2$s</string>
     <string name="in_use">폰을 쓰는 중 (배너만)</string>
     <string name="not_in_use">폰을 쓰지 않는 중</string>
-    <string name="sound_waits">%1$.1f초 안에 반응이 없으면 소리를 냅니다.</string>
-    <string name="rang">반응이 없어 소리를 내고 화면을 켰습니다: %1$s</string>
+    <string name="sound_waits">%1$d초 안에 반응이 없으면 소리를 냅니다.</string>
+    <string name="rang">반응이 없어 소리를 냈습니다: %1$s</string>
     <string name="noticed">반응이 있어 소리를 내지 않았습니다.</string>
-    <string name="noticed_sound">소리가 난 뒤 반응이 있었습니다.</string>
-    <string name="counts">실제 알림 %1$d개\n진동만으로 확인 %2$d개 · 소리가 난 뒤 확인 %3$d개 · 30초 안에 반응 없음 %4$d개</string>
+    <string name="counts">실제 알림 %1$d개\n진동만으로 확인 %2$d개 · 반응이 없어 소리 냄 %3$d개</string>
     <string name="off">없음</string>
     <string name="limited">휴대폰의 무음, 진동 또는 방해 금지 모드 때문에 알림을 줄였습니다.</string>
-    <string name="demo_address">시연용 노트북 주소 (비우면 보내지 않음)\n노트북 시연 페이지에 나온 주소를 적으세요. 앱 이름과 알림 방식을 보내며 알림 내용은 보내지 않습니다.</string>
-    <string name="demo_hint">예: 192.168.0.10:8770</string>
+    <string name="demo_address">시연용 노트북 주소 (비우면 보내지 않음)\nUSB로 연결한 뒤 노트북 시연 페이지에 나온 주소를 적으세요. 앱 이름과 알림 방식을 보내며 알림 내용은 보내지 않습니다.</string>
+    <string name="demo_hint">예: 127.0.0.1:8770</string>
     <string name="demo_check">주소 저장하고 연결 확인</string>
     <string name="demo_checking">노트북에 연결하는 중입니다.</string>
     <string name="demo_connected">노트북에 연결했습니다: %1$s</string>
-    <string name="demo_failed">노트북에 연결하지 못했습니다: %1$s\n주소, 같은 Wi-Fi인지, 노트북 방화벽을 확인하세요.</string>
+    <string name="demo_failed">노트북에 연결하지 못했습니다: %1$s\n주소, USB 연결, adb reverse를 실행했는지 확인하세요.</string>
     <string name="demo_off">노트북으로 보내지 않습니다.</string>
     <string name="alert_title">시험 알림</string>
     <string name="channel_sensing">시험 알림 준비</string>

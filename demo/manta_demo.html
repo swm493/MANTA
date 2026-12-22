@@ -152,6 +152,8 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
+// What the phone took as a reaction.
+const HOW = {button: '전원 버튼', unlocked: '잠금 해제', dismissed: '알림 지움', turned: '폰의 각도가 바뀜', moved: '갑자기 움직임', stopped: '움직임이 멈춤'};
 const VISUAL = {NONE: '없음', BANNER: '배너만', WAKE_SCREEN: '켜기'};
 // Name and the key of the CNN's percentage. Apps since 2026-12-22 send only LOOKING and ALERTING, without a CNN.
 const PLACES = {LOOKING: ['보는 중'], ALERTING: ['안 보는 중'], HELD: ['손', 'held'], OUTSIDE: ['책상', 'outside'], INSIDE: ['주머니·가방', 'inside'], UNCERTAIN: ['불확실']};
@@ -161,7 +163,6 @@ const JUDGED = ['HELD', 'OUTSIDE', 'INSIDE'];
 const UNLISTED = ['judging', 'sound', 'reaction'];
 const HISTORY = 8;
 let events = [];
-let addresses = [];
 let online = false;
 let live = null;
 /** What the CNN read since sensing started, and its answer each time the app checked it. */
@@ -229,7 +230,8 @@ function settleSound(event, all) {
     event.alert.sound = 0;
   } else if (event.kind === 'reaction') {
     const alert = all.findLast(item => item.lateSound && item.at <= event.at);
-    if (alert) alert.reaction = event.seconds;
+    // Older apps also reported reactions after the sound.
+    if (alert && !alert.rang) Object.assign(alert, {reaction: event.seconds, how: event.how});
   } else if (event.kind === 'sound') {
     for (const alert of all.filter(item => item.lateSound && item.rang === undefined && item.at <= event.at)) {
       alert.rang = event.rang;
@@ -395,7 +397,7 @@ function renderAlerts(event) {
 function renderReadings(event) {
   const seen = event?.kind === 'decided' ? event : {};
   const facts = [['motion', '움직임', seen.acceleration, 2, 'm/s²'], [seen.lux !== null && seen.lux <= 5 ? 'moon' : 'sun', '밝기', seen.lux, 0, 'lx']];
-  // Apps since 2026-12-23 use no sensors.
+  // Apps since 2026-12-23 do not send these.
   $('readings').replaceChildren(...facts.filter(fact => typeof fact[2] === 'number').map(([icon, name, value, digits, unit]) => {
     const fact = el('span', undefined, 'fact');
     fact.append(art(icon), `${name} ${value.toFixed(digits)} ${unit}`);
@@ -406,23 +408,23 @@ function renderReadings(event) {
 /** When the phone alerted and when someone reacted, in seconds since the vibration. */
 function renderReaction(event) {
   const seconds = value => `${value.toFixed(1)}초`;
-  const limit = event?.reactionMs / 1_000;
-  const tracked = event?.lateSound && limit;
+  const tracked = event?.lateSound;
   $('axis').hidden = !tracked;
   if (!tracked) {
     $('answer').textContent = event?.kind !== 'decided' ? '' : event.situation === 'LOOKING' ? '폰을 쓰는 중이라 배너만'
-      : event.soundWaits ? '기록 없음' : '소리를 내지 않는 알림이라 재지 않음';
+      : '소리를 내지 않는 알림이라 재지 않음';
     return;
   }
-  const next = events.find(item => item.lateSound && item.at > event.at);
-  const elapsed = Math.min(limit, ((next?.at ?? Date.now()) - event.at) / 1_000);
-  const reacted = event.reaction !== undefined;
-  // The phone's report takes a moment to arrive.
-  const waiting = !reacted && !next && (Date.now() - event.at) / 1_000 < limit + 1;
-  $('answer').textContent = reacted ? `${seconds(event.reaction)} 만에 반응 (${event.rang ? '소리가 난 뒤' : '진동만으로'})`
-    : waiting ? `${seconds(elapsed)}째 기다리는 중` : elapsed < limit ? '반응하기 전에 다음 알림이 옴' : `${limit}초 안에 반응 없음`;
-  const end = event.reaction ?? elapsed;
-  const span = Math.max(8, end * 1.1);
+  // Older apps vibrated at once, waited 3 s and lit the screen with the sound.
+  const {beforeMs = 0, waitMs = 3_000} = event;
+  const since = Date.now() - event.at - beforeMs;
+  const elapsed = Math.min(waitMs, Math.max(0, since)) / 1_000;
+  const waiting = event.rang === undefined && since < waitMs + 2_000; // The report takes a moment to arrive.
+  const how = HOW[event.how];
+  $('answer').textContent = event.reaction !== undefined ? `${seconds(event.reaction)} 만에 반응${how ? ` (${how})` : ''}`
+    : event.rang ? '반응이 없어 소리를 냄' : waiting ? since < 0 ? '진동 전 움직임을 재는 중' : `${seconds(elapsed)}째 기다리는 중` : '기록 없음';
+  const end = event.reaction ?? event.soundSeconds ?? elapsed;
+  const span = Math.max(waitMs / 1_000 * 1.1, end * 1.1);
   const mark = (at, words, className) => {
     const node = el('span', words, className);
     node.style.left = percent(at / span);
@@ -430,9 +432,9 @@ function renderReaction(event) {
   };
   const line = el('i');
   line.style.width = percent(end / span);
-  $('axis').replaceChildren(line, mark(0, event.alert.vibration ? '진동 0초' : '알림 0초', 'mark'));
-  if (event.soundSeconds !== undefined) $('axis').append(mark(event.soundSeconds, `소리·화면 ${seconds(event.soundSeconds)}`, 'mark'));
-  if (reacted) $('axis').append(mark(event.reaction, `반응 ${seconds(event.reaction)}`, 'mark person'));
+  $('axis').replaceChildren(line, mark(0, !event.alert.vibration ? '알림 0초' : beforeMs ? '진동·화면 0초' : '진동 0초', 'mark'));
+  if (event.soundSeconds !== undefined) $('axis').append(mark(event.soundSeconds, `${beforeMs ? '소리' : '소리·화면'} ${seconds(event.soundSeconds)}`, 'mark'));
+  if (event.reaction !== undefined) $('axis').append(mark(event.reaction, `반응 ${seconds(event.reaction)}`, 'mark person'));
 }
 
 /** The whole picture in words, for screen readers. */
@@ -512,10 +514,8 @@ function render() {
 function renderLink() {
   if (!online) return $('link').replaceChildren(el('b', '노트북 서버와 연결이 끊김'));
   const phone = events.findLast(event => event.kind === 'hello');
-  // A phone cannot reach the virtual networks of WSL and Hyper-V.
-  const reachable = addresses.filter(({name}) => !name.startsWith('vEthernet'));
-  const line = el('div', '폰에 적을 주소 ');
-  line.append(el('b', reachable.map(({address}) => address).join(', ') || '네트워크 없음'));
+  const line = el('div', 'USB로 연결한 폰에 적을 주소 ');
+  line.append(el('b', location.host));
   $('link').replaceChildren(line, el('div', phone ? `${phone.source} 연결됨` : '폰 연결 확인 전'));
 }
 
@@ -537,7 +537,7 @@ $('back').onclick = () => pick(null);
 const lastCheck = () => current.end ? null : current.chances.at(-1);
 const stream = new EventSource('/api/stream');
 stream.addEventListener('start', message => {
-  ({addresses, events} = JSON.parse(message.data));
+  ({events} = JSON.parse(message.data));
   online = true;
   picked = null;
   events.forEach(event => {

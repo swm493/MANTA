@@ -3,11 +3,10 @@ package dev.manta.app;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/** How many real alerts were answered before or after the sound. The rest had no reaction in time. */
+/** How many real alerts were answered before the sound. The rest rang. */
 final class AlertCounts {
     static final String ALERTS = "alerts";
     static final String BEFORE_SOUND = "beforeSound";
-    static final String AFTER_SOUND = "afterSound";
 
     private AlertCounts() {
     }
@@ -21,8 +20,7 @@ final class AlertCounts {
         SharedPreferences counts = saved(context);
         int alerts = counts.getInt(ALERTS, 0);
         int before = counts.getInt(BEFORE_SOUND, 0);
-        int after = counts.getInt(AFTER_SOUND, 0);
-        return context.getString(R.string.counts, alerts, before, after, alerts - before - after);
+        return context.getString(R.string.counts, alerts, before, alerts - before);
     }
 
     private static SharedPreferences saved(Context context) {

@@ -134,7 +134,7 @@ public final class NotificationCatcher extends NotificationListenerService {
     public void onNotificationRemoved(StatusBarNotification removed) {
         shown.remove(removed.getKey());
         if (alerted.remove(removed.getKey()) && alerted.isEmpty()) {
-            alert.noticed(); // Dismissed here, or read on another device.
+            alert.noticed("dismissed"); // Dismissed here, or read on another device.
         }
     }
 

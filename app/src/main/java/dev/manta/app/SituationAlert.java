@@ -8,6 +8,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -28,16 +32,15 @@ import java.util.Map;
 
 import dev.manta.app.AlertPolicy.Alert;
 
-/** Vibrates at once wherever the phone is, then rings once and lights the screen, only if nobody reacts. */
-final class SituationAlert {
+/** Vibrates and lights the screen wherever the phone is, then rings once, only if nobody reacts. */
+final class SituationAlert implements SensorEventListener {
     // Allows time for the vibration, the wait and the sound to finish.
-    static final long OUTPUT_MS = 7_000;
-    // Time to feel the vibration, which takes 1.15 s, and turn the screen on.
-    private static final long SOUND_WAIT_MS = 3_000;
-    // The posting app may light the screen sooner than a person can. The news took 0.7 s on P1's phone (2026-12-23).
+    static final long OUTPUT_MS = 10_000;
+    // Time to feel the vibration, which takes 1.15 s, and reach for the phone (user, 2026-12-23).
+    private static final long SOUND_WAIT_MS = 5_000;
+    private static final int SAMPLE_PERIOD_US = 20_000;
+    // A person cannot react sooner, so the screen was already turning off before the alert.
     private static final long TOO_SOON_MS = 1_000;
-    // A later reaction no longer counts as an answer to the alert.
-    private static final long ANSWER_MS = 30_000;
     // Longer than most notification sounds. The alarm volume goes back to the user's after this.
     private static final long LOUD_MS = 5_000;
     private static final String ALARM_BEFORE = "alarmBefore";
@@ -55,7 +58,11 @@ final class SituationAlert {
     private final Handler handler;
     private final PowerManager power;
     private final PowerManager.WakeLock wakeLock;
+    private final PowerManager.WakeLock screenLock;
+    private final SensorManager sensors;
+    private MotionChange motion;
     private Ringtone ringtone;
+    private final Runnable vibrate = this::vibrateUnlessInUse;
     private final Runnable ring = this::ringUnlessInUse;
     private final Runnable restoreAlarm = this::restoreAlarm;
     private final AudioManager audio;
@@ -63,23 +70,18 @@ final class SituationAlert {
     private final boolean counted;
     private boolean countable;
     private boolean watching;
+    private boolean vibrated;
     private boolean rang;
     private long alertedAt;
-    private boolean litByManta;
-    /** Turning the screen on or unlocking shows that someone noticed. */
+    /** The screen is lit, so the power button turns it off. */
     private final BroadcastReceiver reaction = new BroadcastReceiver() {
         @Override
         public void onReceive(Context receiving, Intent intent) {
-            if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
-                if (litByManta) {
-                    litByManta = false;
-                    return;
-                }
-                if (SystemClock.elapsedRealtime() - alertedAt < TOO_SOON_MS) {
-                    return;
-                }
+            if (!Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                noticed("unlocked");
+            } else if (SystemClock.elapsedRealtime() - alertedAt >= TOO_SOON_MS) {
+                noticed("button");
             }
-            noticed();
         }
     };
 
@@ -91,6 +93,8 @@ final class SituationAlert {
         power = context.getSystemService(PowerManager.class);
         wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MANTA:Alert");
         wakeLock.setReferenceCounted(false);
+        screenLock = screenLock();
+        sensors = context.getSystemService(SensorManager.class);
         audio = context.getSystemService(AudioManager.class);
         settings = context.getSharedPreferences(AlertService.SETTINGS, Context.MODE_PRIVATE);
         restoreAlarm(); // The app may have been killed during a sound.
@@ -106,10 +110,13 @@ final class SituationAlert {
 
     /** Whether the sound is still to come or playing. Another vibration would drown it. */
     boolean waiting() {
-        return handler.hasCallbacks(ring) || rang && ringtone != null && ringtone.isPlaying();
+        return watching || rang && ringtone != null && ringtone.isPlaying();
     }
 
-    /** Vibrates using only the given AlertPolicy methods, and gets ready to ring. Banners are left to the caller. */
+    /**
+     * Alerts using only the given AlertPolicy methods. If a sound may follow, first measures how the phone moves.
+     * Banners are left to the caller.
+     */
     Result deliver(int methods) {
         stopWaiting();
         stayAwake(OUTPUT_MS);
@@ -122,25 +129,30 @@ final class SituationAlert {
         Alert alert = chosen.limitedBy(doNotDisturb, ringer == AudioManager.RINGER_MODE_SILENT,
                 ringer == AudioManager.RINGER_MODE_VIBRATE
                         || audio.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0);
-        vibrate(alert.vibration());
-        long wait = alert.vibration() > 0 ? SOUND_WAIT_MS : 0; // Without vibration there is nothing to react to.
+        // Without vibration there is nothing to react to, and without sound nothing depends on a reaction.
+        boolean waits = alert.vibration() > 0 && alert.sound();
         alertedAt = SystemClock.elapsedRealtime();
-        litByManta = false;
         rang = false;
         if (alert.sound()) {
-            countable = counted && alert.vibration() > 0; // Without vibration the two answers cannot be compared.
+            countable = counted && waits; // Without vibration the two answers cannot be compared.
             count(AlertCounts.ALERTS);
             watching = true;
-            IntentFilter reactions = new IntentFilter(Intent.ACTION_SCREEN_ON);
-            reactions.addAction(Intent.ACTION_USER_PRESENT);
-            context.registerReceiver(reaction, reactions);
-            handler.postDelayed(ring, wait);
+            vibrated = false;
+        }
+        if (waits) {
+            measureMotion();
+            handler.postDelayed(vibrate, MotionChange.BEFORE_MS);
+        } else if (alert.sound()) {
+            handler.post(ring);
+        } else if (alert.vibration() > 0) {
+            vibrate(alert.vibration());
+            wakeScreen();
         }
 
         String summary = context.getString(R.string.result,
                 context.getString(inUse ? R.string.in_use : R.string.not_in_use), percent(alert.vibration()));
-        if (wait > 0 && alert.sound()) {
-            summary += "\n" + context.getString(R.string.sound_waits, wait / 1_000.0);
+        if (waits) {
+            summary += "\n" + context.getString(R.string.sound_waits, SOUND_WAIT_MS / 1_000);
         }
         if (!alert.equals(chosen)) {
             summary += "\n" + context.getString(R.string.limited);
@@ -154,14 +166,56 @@ final class SituationAlert {
         decision.put("planned", levels(AlertPolicy.choose(inUse), inUse));
         decision.put("alert", levels(alert, inUse));
         decision.put("soundWaits", alert.sound());
-        decision.put("reactionMs", ANSWER_MS); // Older apps never told the page when someone reacted.
+        decision.put("beforeMs", waits ? MotionChange.BEFORE_MS : 0);
+        decision.put("waitMs", waits ? SOUND_WAIT_MS : 0);
         return new Result(inUse, summary, decision);
+    }
+
+    private void measureMotion() {
+        motion = new MotionChange();
+        Sensor acceleration = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        if (acceleration == null || !sensors.registerListener(this, acceleration, SAMPLE_PERIOD_US, handler)) {
+            Log.w("MANTA", "Acceleration unavailable");
+        }
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        String change = motion.add(event.timestamp, event.values);
+        if (change != null) {
+            noticed(change);
+        }
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+    }
+
+    /** Only called when a sound may follow, which asks for the full vibration. */
+    private void vibrateUnlessInUse() {
+        alertedAt = SystemClock.elapsedRealtime();
+        if (phoneInUse()) {
+            noticed("unlocked");
+            return;
+        }
+        vibrated = true;
+        IntentFilter reactions = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        reactions.addAction(Intent.ACTION_USER_PRESENT);
+        context.registerReceiver(reaction, reactions);
+        motion.vibrationStarts(SystemClock.elapsedRealtimeNanos());
+        vibrate(AlertPolicy.choose(false).vibration());
+        wakeScreen();
+        handler.postDelayed(ring, SOUND_WAIT_MS);
     }
 
     private void ringUnlessInUse() {
         if (phoneInUse()) {
-            noticed();
+            noticed("unlocked");
             return;
+        }
+        stopWaiting(); // Nothing depends on a reaction after the sound.
+        if (vibrated) {
+            Log.i("MANTA", "No reaction, " + motion.readings());
         }
         rang = true;
         play(Settings.System.DEFAULT_NOTIFICATION_URI, (int) Math.round(
@@ -169,27 +223,20 @@ final class SituationAlert {
         wakeScreen();
         report(context.getString(R.string.rang, percent(AlertPolicy.SOUND_VOLUME)));
         DemoLink.send(context, "sound", "",
-                Map.of("rang", true, "sound", AlertPolicy.SOUND_VOLUME, "screen", true, "seconds", secondsSinceAlert()));
+                Map.of("rang", true, "sound", AlertPolicy.SOUND_VOLUME, "seconds", secondsSinceAlert()));
     }
 
-    /** Someone reacted, so the sound is no longer needed. */
-    void noticed() {
+    /** Someone reacted before the sound, so it is no longer needed. The demo page knows what each reaction means. */
+    void noticed(String how) {
         if (!watching) {
             return;
         }
         stopWaiting();
-        if (rang) {
-            stopSound();
-        }
-        if (SystemClock.elapsedRealtime() - alertedAt > ANSWER_MS) {
-            return;
-        }
-        count(rang ? AlertCounts.AFTER_SOUND : AlertCounts.BEFORE_SOUND);
-        report(context.getString(rang ? R.string.noticed_sound : R.string.noticed));
-        if (!rang) {
-            DemoLink.send(context, "sound", "", Map.of("rang", false));
-        }
-        DemoLink.send(context, "reaction", "", Map.of("seconds", secondsSinceAlert()));
+        count(AlertCounts.BEFORE_SOUND);
+        report(context.getString(R.string.noticed));
+        Log.i("MANTA", "Reaction: " + how + (vibrated ? ", " + motion.readings() : ""));
+        DemoLink.send(context, "sound", "", Map.of("rang", false));
+        DemoLink.send(context, "reaction", "", Map.of("seconds", secondsSinceAlert(), "how", how));
     }
 
     private double secondsSinceAlert() {
@@ -208,16 +255,18 @@ final class SituationAlert {
     }
 
     private void stopWaiting() {
-        if (watching) {
+        if (watching && vibrated) {
             context.unregisterReceiver(reaction);
-            watching = false;
         }
+        watching = false;
+        sensors.unregisterListener(this);
+        handler.removeCallbacks(vibrate);
         handler.removeCallbacks(ring);
     }
 
     private static Map<String, Object> levels(Alert alert, boolean inUse) {
         return Map.of("vibration", alert.vibration(), "sound", alert.sound() ? AlertPolicy.SOUND_VOLUME : 0,
-                "visual", inUse ? "BANNER" : "NONE");
+                "visual", inUse ? "BANNER" : alert.vibration() > 0 || alert.sound() ? "WAKE_SCREEN" : "NONE");
     }
 
     /**
@@ -255,10 +304,16 @@ final class SituationAlert {
     }
 
     @SuppressWarnings("deprecation") // The replacement needs an activity shown over the lock screen.
+    private PowerManager.WakeLock screenLock() {
+        PowerManager.WakeLock lock = power.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "MANTA:Screen");
+        lock.setReferenceCounted(false);
+        return lock;
+    }
+
+    /** Longer than the wait, or the screen going dark by itself would look like the power button. */
     private void wakeScreen() {
-        litByManta = !power.isInteractive();
-        power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP,
-                "MANTA:Screen").acquire(5_000);
+        screenLock.acquire(SOUND_WAIT_MS + 3_000);
     }
 
     private void vibrate(double strength) {

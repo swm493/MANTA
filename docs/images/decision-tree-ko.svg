@@ -51,11 +51,11 @@
 <text x="230" y="524.5" class="">무음, 진동, 방해 금지 모드 적용</text>
 <path d="M230 543V576" class="p a"/>
 <rect x="85.0" y="577.0" width="290" height="56" rx="7" class="o"/>
-<text x="230" y="605.0" class="">바로 진동 (100%)</text>
+<text x="230" y="605.0" class="">1초 움직임을 잰 뒤 진동(100%), 화면 켬</text>
 <path d="M230 633V666" class="p a"/>
 <polygon points="80,695 95,667 365,667 380,695 365,723 95,723" class="q"/>
-<text x="230" y="685.5" class="">3초 안에 반응이 있나?</text>
-<text x="230" y="704.5" class="">(화면 켜기, 잠금 해제, 알림 지우기)</text>
+<text x="230" y="685.5" class="">5초 안에 반응이 있나?</text>
+<text x="230" y="704.5" class="">(버튼, 잠금 해제, 지움, 움직임 변화)</text>
 <path d="M380 695H485" class="p a"/>
 <text x="430" y="683.0" class="l">예</text>
 <rect x="485.0" y="667.0" width="290" height="56" rx="7" class="g"/>
@@ -63,7 +63,7 @@
 <path d="M230 723V756" class="p a"/>
 <text x="260" y="738.0" class="l">아니오</text>
 <rect x="85.0" y="757.0" width="290" height="66" rx="7" class="o"/>
-<text x="230" y="771.0" class="">소리 한 번, 화면도 켬</text>
+<text x="230" y="771.0" class="">소리 한 번</text>
 <text x="230" y="790.0" class="">항상 같은 크기(70%)</text>
 <text x="230" y="809.0" class="">폰의 알림 음량과 무관</text>
 </svg>
