@@ -4,7 +4,7 @@
 
 > **Draft, 2026-12-23.** A short summary of the Korean document. Rules and levels may change after review and pilot testing.
 
-MANTA **vibrates at once and rings once, growing louder for about 5 s, only if nobody reacts within 3 s.** It no longer guesses where the phone is.
+MANTA **vibrates at once and rings once, only if nobody reacts within 3 s.** It no longer guesses where the phone is.
 
 Until 2026-12-22 a CNN judged whether the phone was in the hand, on a desk, or in a pocket or bag. No sensor we tried settles that reliably: the CNN got only about half of the hands held in the dark right, ultrasound did not clearly help, vibration echo on an empty can on a desk looked like a bed, and the proximity sensor did not react to cloth. The CNN and the older threshold rules remain in `MANTA_Analysis` for comparison.
 
@@ -13,9 +13,9 @@ Until 2026-12-22 a CNN judged whether the phone was in the hand, on a desk, or i
 | In use (screen on and unlocked) | - | - (the other app's banner only) |
 | Anything else | At once, 100% | Once, only without a reaction within 3 s |
 
-- **Reaction:** the screen turns on, the phone is unlocked, or the notifications sharing the alert are all dismissed. If the screen was already on, only the last two count. MANTA never wakes the screen itself, since that would look like a reaction.
+- **Reaction:** the screen turns on, the phone is unlocked, or the notifications sharing the alert are all dismissed. If the screen was already on, only the last two count. In the dark (5 lx or less) MANTA wakes the screen as it rings, and does not count that as a reaction.
 - **One sound.** The phone cannot tell unheard from ignored, so it rings once. A reaction stops it.
-- **Sound level**, as a share of the user's notification volume. It grows to 70% from 5-40% by room noise (-65 to -40 dBFS) in the light, and stays at 70% at 5 lx or less, where cloth may cover the phone. Light and noise are measured after the vibration, which the microphone would otherwise hear. Nothing is recorded to storage.
+- **Sound level**, as a share of the user's notification volume. 25-40% by room noise (-65 to -40 dBFS) in the light, and 70% at 5 lx or less, where cloth may cover the phone. Light and noise are measured after the vibration, which the microphone would otherwise hear. Nothing is recorded to storage.
 - Android blocks the microphone for apps that are not on screen, so MANTA keeps a permanent notification while notification access and the microphone are allowed. Open the app once after a reboot or an update.
 
 ## Decision order
