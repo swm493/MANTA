@@ -1,13 +1,11 @@
 package dev.manta.app;
 
-import android.Manifest;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.Handler;
@@ -50,11 +48,8 @@ public final class AlertService extends Service {
         try {
             notifications = getSystemService(NotificationManager.class);
             createChannels();
-            int type = Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0;
-            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
-            }
-            startForeground(SENSING_NOTIFICATION, sensingNotification(), type);
+            startForeground(SENSING_NOTIFICATION, sensingNotification(),
+                    Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
             notifications.cancel(ALERT_NOTIFICATION);
 
             alert = new SituationAlert(this, handler, false);

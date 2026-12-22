@@ -64,7 +64,14 @@ main{display:grid;grid-template-columns:minmax(0,1.15fr) clamp(70px,9vw,150px) m
 .tag small{display:block;font-size:12px;font-weight:400;white-space:nowrap}
 .tag.lead{color:var(--accent)}
 /* Alerts sent since the app stopped judging the place have nothing to plot. */
-.plain{grid-template-rows:auto minmax(0,1fr) auto auto}.plain #analysis{grid-template-columns:1fr}.plain .plot,.plain #cnn{display:none}
+.plain{grid-template-rows:auto minmax(0,1fr) auto auto}.plain #analysis{grid-template-columns:1fr}.plain .panel:not(#reaction),body:not(.plain) #reaction{display:none}
+#answer{font-size:clamp(20px,3.6vh,34px);font-weight:700;color:var(--ink)}
+#axis{position:relative;height:104px;margin:0 48px}
+#axis::before,#axis i{content:"";position:absolute;left:0;top:50px;height:6px;border-radius:3px;background:var(--faint)}
+#axis::before{width:100%}#axis i{background:var(--accent)}
+.mark{position:absolute;top:40px;display:grid;justify-items:center;gap:6px;transform:translateX(-50%);white-space:nowrap;color:var(--ink);font-weight:600}
+.mark::before{content:"";box-sizing:border-box;width:26px;height:26px;border-radius:50%;border:4px solid var(--accent);background:#fff}
+.mark.person{top:auto;bottom:38px}.mark.person::before{order:1;background:var(--accent)}
 footer{padding-top:clamp(8px,2vh,20px);color:var(--muted)}
 .row{display:flex;align-items:center;flex-wrap:wrap;gap:8px clamp(14px,1.9vw,30px)}
 .fact{display:flex;align-items:center;gap:7px;white-space:nowrap}
@@ -80,7 +87,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .past .mini{flex:none;color:var(--ink);--phone:var(--rest)}
 .past div{min-width:0}
 .past p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.past .marks{display:flex;align-items:center;gap:4px}.past .marks span{margin-left:4px;font-weight:600}
+.past .marks{display:flex;align-items:center;gap:4px}.past .marks span{margin-left:4px;font-weight:600;white-space:nowrap}
 .past .marks svg{width:16px;height:16px;stroke-width:2;color:#d9dde4}
 .past .marks .on{color:var(--accent)}
 
@@ -133,6 +140,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
   <section id="alerts" aria-label="낸 알림"></section>
 </main>
 <section id="analysis">
+  <div class="panel" id="reaction"><div class="row"><h2>사람의 반응</h2><span id="answer"></span></div><div id="axis"></div></div>
   <div class="panel"><div class="row"><h2>센서</h2><div class="row" id="readings"></div></div><div class="plot" id="sensors" role="img" aria-label="움직임과 회전 파형"></div></div>
   <div class="panel" id="cnn"><div class="row"><h2>CNN 판단</h2><span id="unrecorded" hidden>80%가 안 된 확인은 기록 없음</span></div><div class="plot" id="chances" role="img" aria-label="앱이 확인한 순간의 상황별 확률"></div></div>
 </section>
@@ -149,6 +157,8 @@ const VISUAL = {NONE: '없음', BANNER: '배너만', WAKE_SCREEN: '켜기'};
 const PLACES = {LOOKING: ['보는 중'], ALERTING: ['안 보는 중'], HELD: ['손', 'held'], OUTSIDE: ['책상', 'outside'], INSIDE: ['주머니·가방', 'inside'], UNCERTAIN: ['불확실']};
 const SKIPPED = {burst: '몰림 차단', phone_default: '폰 설정대로'};
 const JUDGED = ['HELD', 'OUTSIDE', 'INSIDE'];
+// Details of another event, not alerts of their own.
+const UNLISTED = ['judging', 'sound', 'reaction'];
 const HISTORY = 8;
 let events = [];
 let addresses = [];
@@ -217,10 +227,14 @@ function settleSound(event, all) {
   if (event.kind === 'decided' && event.soundWaits) {
     event.lateSound = event.alert.sound;
     event.alert.sound = 0;
+  } else if (event.kind === 'reaction') {
+    const alert = all.findLast(item => item.lateSound && item.at <= event.at);
+    if (alert) alert.reaction = event.seconds;
   } else if (event.kind === 'sound') {
     for (const alert of all.filter(item => item.lateSound && item.rang === undefined && item.at <= event.at)) {
       alert.rang = event.rang;
-      // Older apps fixed the volume before the wait, and newer ones measure light and sound during it.
+      alert.soundSeconds = event.seconds;
+      // Older apps fixed the volume before the wait, later ones measured light and sound during it.
       if (event.rang) alert.alert.sound = event.sound ?? alert.lateSound;
       if (event.screen) alert.alert.visual = alert.planned.visual = 'WAKE_SCREEN';
       if ('sound' in event) {
@@ -380,13 +394,45 @@ function renderAlerts(event) {
 
 function renderReadings(event) {
   const seen = event?.kind === 'decided' ? event : {};
-  const facts = [['motion', '움직임', seen.acceleration, 2, 'm/s²'], [seen.lux !== null && seen.lux <= 5 ? 'moon' : 'sun', '밝기', seen.lux, 0, 'lx'],
-    ['ear', '주변 소리', seen.ambient, 0, 'dBFS']];
-  $('readings').replaceChildren(...facts.map(([icon, name, value, digits, unit]) => {
+  const facts = [['motion', '움직임', seen.acceleration, 2, 'm/s²'], [seen.lux !== null && seen.lux <= 5 ? 'moon' : 'sun', '밝기', seen.lux, 0, 'lx']];
+  // Apps since 2026-12-23 use no sensors.
+  $('readings').replaceChildren(...facts.filter(fact => typeof fact[2] === 'number').map(([icon, name, value, digits, unit]) => {
     const fact = el('span', undefined, 'fact');
-    fact.append(art(icon), `${name} ${typeof value === 'number' ? `${value.toFixed(digits)} ${unit}` : '-'}`);
+    fact.append(art(icon), `${name} ${value.toFixed(digits)} ${unit}`);
     return fact;
   }));
+}
+
+/** When the phone alerted and when someone reacted, in seconds since the vibration. */
+function renderReaction(event) {
+  const seconds = value => `${value.toFixed(1)}초`;
+  const limit = event?.reactionMs / 1_000;
+  const tracked = event?.lateSound && limit;
+  $('axis').hidden = !tracked;
+  if (!tracked) {
+    $('answer').textContent = event?.kind !== 'decided' ? '' : event.situation === 'LOOKING' ? '폰을 쓰는 중이라 배너만'
+      : event.soundWaits ? '기록 없음' : '소리를 내지 않는 알림이라 재지 않음';
+    return;
+  }
+  const next = events.find(item => item.lateSound && item.at > event.at);
+  const elapsed = Math.min(limit, ((next?.at ?? Date.now()) - event.at) / 1_000);
+  const reacted = event.reaction !== undefined;
+  // The phone's report takes a moment to arrive.
+  const waiting = !reacted && !next && (Date.now() - event.at) / 1_000 < limit + 1;
+  $('answer').textContent = reacted ? `${seconds(event.reaction)} 만에 반응 (${event.rang ? '소리가 난 뒤' : '진동만으로'})`
+    : waiting ? `${seconds(elapsed)}째 기다리는 중` : elapsed < limit ? '반응하기 전에 다음 알림이 옴' : `${limit}초 안에 반응 없음`;
+  const end = event.reaction ?? elapsed;
+  const span = Math.max(8, end * 1.1);
+  const mark = (at, words, className) => {
+    const node = el('span', words, className);
+    node.style.left = percent(at / span);
+    return node;
+  };
+  const line = el('i');
+  line.style.width = percent(end / span);
+  $('axis').replaceChildren(line, mark(0, event.alert.vibration ? '진동 0초' : '알림 0초', 'mark'));
+  if (event.soundSeconds !== undefined) $('axis').append(mark(event.soundSeconds, `소리·화면 ${seconds(event.soundSeconds)}`, 'mark'));
+  if (reacted) $('axis').append(mark(event.reaction, `반응 ${seconds(event.reaction)}`, 'mark person'));
 }
 
 /** The whole picture in words, for screen readers. */
@@ -423,6 +469,7 @@ function buildHistory(past) {
     marks.append(...['screen', 'vibration', 'sound'].map(key => art(key, alert[key] ? 'on' : '')));
     const key = PLACES[event.situation]?.[1];
     if (key && event.chances) marks.append(el('span', percent(event.chances[key])));
+    if (event.reaction !== undefined) marks.append(el('span', `${event.reaction.toFixed(1)}초`));
     const text = el('div');
     text.append(el('p', event.source), marks);
     item.append(art(event.kind === 'decided' ? event.situation : event.kind, 'mini', item.title), text);
@@ -444,6 +491,7 @@ function render() {
   renderPlace(event, decided ? event.chances : sensing ? live : null);
   renderAlerts(event);
   renderReadings(event);
+  renderReaction(event);
   $('source').textContent = event?.source ?? 'MANTA';
   $('back').hidden = !picked;
   if (!sensing) {
@@ -473,6 +521,7 @@ function renderLink() {
 
 function tick() {
   const event = events.filter(item => item.kind !== 'hello').at(-1);
+  if ((picked ?? event)?.kind === 'decided') renderReaction(picked ?? event);
   if (picked || event?.kind !== 'sensing') return;
   const elapsed = Date.now() - event.at;
   progress(Math.min(1, elapsed / event.sensingMs), false);
@@ -496,7 +545,7 @@ stream.addEventListener('start', message => {
     follow(event);
   });
   live = lastCheck();
-  events = events.filter(event => event.kind !== 'judging' && event.kind !== 'sound');
+  events = events.filter(event => !UNLISTED.includes(event.kind));
   render();
 });
 stream.addEventListener('manta', message => {
@@ -504,7 +553,7 @@ stream.addEventListener('manta', message => {
   settleSound(event, events);
   follow(event);
   live = lastCheck();
-  if (event.kind !== 'judging' && event.kind !== 'sound') {
+  if (!UNLISTED.includes(event.kind)) {
     events.push(event);
     picked = null; // A new alert takes the screen back.
   }

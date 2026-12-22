@@ -23,10 +23,8 @@ import android.widget.TextView;
 public final class MainActivity extends Activity {
     private static final int SEND = 1;
     private static final int USE_CALENDAR = 2;
-    private static final int USE_MICROPHONE = 3;
     private SharedPreferences settings;
     private CheckBox calendar;
-    private Button microphone;
     private Button send;
     private TextView access;
     private TextView status;
@@ -70,13 +68,6 @@ public final class MainActivity extends Activity {
             }
         });
         content.addView(calendar);
-
-        microphone = new Button(this);
-        microphone.setText(R.string.microphone);
-        microphone.setVisibility(granted(Manifest.permission.RECORD_AUDIO) ? View.GONE : View.VISIBLE);
-        microphone.setOnClickListener(view ->
-                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, USE_MICROPHONE));
-        content.addView(microphone);
 
         access = addText(content, "");
         Button openAccess = new Button(this);
@@ -128,22 +119,6 @@ public final class MainActivity extends Activity {
         refreshStatus();
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        keepMicrophone();
-    }
-
-    /** Only an open app may start this, so it also restarts here after a reboot or an update. */
-    private void keepMicrophone() {
-        Intent service = new Intent(this, ListeningService.class);
-        if (catching() && granted(Manifest.permission.RECORD_AUDIO)) {
-            startForegroundService(service);
-        } else {
-            stopService(service);
-        }
-    }
-
     private boolean catching() {
         return getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(
                 new ComponentName(this, NotificationCatcher.class));
@@ -166,12 +141,6 @@ public final class MainActivity extends Activity {
             if (!allowed) {
                 calendar.setChecked(false);
                 status.setText(R.string.calendar_permission_required);
-            }
-        } else if (request == USE_MICROPHONE) {
-            if (allowed) {
-                microphone.setVisibility(View.GONE);
-            } else {
-                status.setText(R.string.microphone_permission_required);
             }
         } else if (allowed) {
             send();

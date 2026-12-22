@@ -2,7 +2,6 @@ package dev.manta.app;
 
 import android.app.Notification;
 import android.app.NotificationManager;
-import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -48,11 +47,6 @@ public final class NotificationCatcher extends NotificationListenerService {
             alert = new SituationAlert(this, handler, true);
         }
         Log.i("MANTA", "Listening to notifications");
-    }
-
-    @Override
-    public void onListenerDisconnected() {
-        stopService(new Intent(this, ListeningService.class));
     }
 
     @Override

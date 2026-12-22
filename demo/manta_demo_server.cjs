@@ -12,7 +12,7 @@ const PORT = Number(process.env.MANTA_DEMO_PORT || 8770);
 const MAX_BODY = 16 * 1024;
 // The page redraws these. The log keeps everything.
 const MAX_EVENTS = 50;
-const KINDS = new Set(['hello', 'sensing', 'judging', 'decided', 'sound', 'burst', 'phone_default']);
+const KINDS = new Set(['hello', 'sensing', 'judging', 'decided', 'sound', 'reaction', 'burst', 'phone_default']);
 
 const events = [];
 let log = null;
