@@ -63,7 +63,7 @@
 <path d="M230 723V756" class="p a"/>
 <text x="260" y="738.0" class="l">No</text>
 <rect x="85.0" y="757.0" width="290" height="66" rx="7" class="o"/>
-<text x="230" y="771.0" class="">One sound</text>
-<text x="230" y="790.0" class="">in the light 25-40% by room noise</text>
-<text x="230" y="809.0" class="">in the dark 70% and the screen on</text>
+<text x="230" y="771.0" class="">One sound, and the screen lights up</text>
+<text x="230" y="790.0" class="">always equally loud (70%)</text>
+<text x="230" y="809.0" class="">whatever the notification volume</text>
 </svg>

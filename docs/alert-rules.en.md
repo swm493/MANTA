@@ -13,10 +13,9 @@ Until 2026-12-22 a CNN judged whether the phone was in the hand, on a desk, or i
 | In use (screen on and unlocked) | - | - (the other app's banner only) |
 | Anything else | At once, 100% | Once, only without a reaction within 3 s |
 
-- **Reaction:** the screen turns on, the phone is unlocked, or the notifications sharing the alert are all dismissed. If the screen was already on, only the last two count. In the dark (5 lx or less) MANTA wakes the screen as it rings, and does not count that as a reaction.
+- **Reaction:** the screen turns on, the phone is unlocked, or the notifications sharing the alert are all dismissed. If the screen was already on, only the last two count. MANTA wakes the screen as it rings, and does not count that as a reaction.
 - **One sound.** The phone cannot tell unheard from ignored, so it rings once. A reaction stops it.
-- **Sound level**, as a share of the user's notification volume. 25-40% by room noise (-65 to -40 dBFS) in the light, and 70% at 5 lx or less, where cloth may cover the phone. Light and noise are measured after the vibration, which the microphone would otherwise hear. Nothing is recorded to storage.
-- Android blocks the microphone for apps that are not on screen, so MANTA keeps a permanent notification while notification access and the microphone are allowed. Open the app once after a reboot or an update.
+- **Sound level:** always as loud as the phone's notification volume at 70% of its steps, whatever the user has set. Silent and vibrate modes, do not disturb and a notification volume of 0 keep it quiet. A sound comes only after a missed vibration, and lowering it by light would be guessing the place again. The app uses no sensors.
 
 ## Decision order
 
@@ -33,4 +32,4 @@ The first screen counts real alerts answered before the sound, after it, and not
 
 ## Known limits
 
-Someone holding the phone with its screen off gets a sound unless they turn it on. In a bed or bag the alert is effectively 3 s late. In a dark room it rings at 70% even in the open. Checked on one phone only, without a user study.
+Someone holding the phone with its screen off gets a sound unless they turn it on. In a bed or bag the alert is effectively 3 s late. The sound does not rise with the noise around. The screen also lights up in a pocket or a dark room. Checked on one phone only, without a user study.
