@@ -5,7 +5,7 @@ const {mkdtempSync, readFileSync, rmSync, writeFileSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const path = require('node:path');
 const {after, before, test} = require('node:test');
-const {openLog, server} = require('./manta_demo_server.cjs');
+const {openLog, phoneLink, server} = require('./manta_demo_server.cjs');
 
 let origin;
 before(async () => {
@@ -52,6 +52,21 @@ test('saves the CNN answers and brings them back from the file', async () => {
   } finally {
     rmSync(folder, {recursive: true, force: true});
   }
+});
+
+test('repeats adb reverse and speaks only when the phone comes or goes', () => {
+  const answers = [{stderr: 'adb.exe: no devices/emulators found\n'}, {stderr: 'still none'}, {}, {}, {stderr: 'gone'}];
+  const commands = [];
+  const said = [];
+  const link = phoneLink(8770, (adb, args, options, answer) => {
+    commands.push(args.join(' '));
+    const {stderr = ''} = answers.shift();
+    answer(stderr ? new Error('failed') : null, '', stderr);
+  }, line => said.push(line));
+  for (let i = 0; i < 5; i++) link();
+  assert.deepEqual(new Set(commands), new Set(['reverse tcp:8770 tcp:8770']));
+  assert.deepEqual(said, ['No phone over USB: adb.exe: no devices/emulators found',
+    'Phone linked over USB. Enter 127.0.0.1:8770 in the app.', 'No phone over USB: gone']);
 });
 
 test('refuses bad events and events from web pages', async () => {

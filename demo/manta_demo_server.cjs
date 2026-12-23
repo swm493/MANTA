@@ -107,7 +107,34 @@ const server = createServer(async (req, res) => {
   }
 });
 
-module.exports = {openLog, server};
+// Android Studio installs adb here without adding it to PATH.
+const SDK_ADB = path.join(process.env.LOCALAPPDATA ?? '', 'Android', 'Sdk', 'platform-tools', 'adb.exe');
+
+/**
+ * Returns a function that runs adb reverse once, then calls done. The phone forgets the reverse whenever the cable is
+ * plugged in again, so it has to be repeated. Speaks only when the link comes or goes.
+ */
+function phoneLink(port, run = execFile, say = console.log) {
+  let adb = 'adb';
+  let linked = null;
+  return function link(done = () => {}) {
+    const forward = `tcp:${port}`;
+    run(adb, ['reverse', forward, forward], {windowsHide: true, timeout: 10_000}, (error, _stdout, stderr) => {
+      if (error?.code === 'ENOENT' && adb !== SDK_ADB && existsSync(SDK_ADB)) {
+        adb = SDK_ADB;
+        return link(done);
+      }
+      if (!error !== linked) {
+        linked = !error;
+        const why = error?.code === 'ENOENT' ? 'adb not found' : String(stderr || error?.message).trim().split('\n')[0];
+        say(linked ? `Phone linked over USB. Enter 127.0.0.1:${port} in the app.` : `No phone over USB: ${why}`);
+      }
+      return done();
+    });
+  };
+}
+
+module.exports = {openLog, phoneLink, server};
 
 if (require.main === module) {
   openLog(path.join(__dirname, 'log', 'events.jsonl'));
@@ -120,7 +147,11 @@ if (require.main === module) {
   server.listen(PORT, '127.0.0.1', () => {
     const page = `http://127.0.0.1:${PORT}/`;
     console.log(`MANTA demo: ${page}`);
-    console.log(`Phone over USB: run adb reverse tcp:${PORT} tcp:${PORT}, then enter 127.0.0.1:${PORT} in the app`);
+    const link = phoneLink(PORT);
+    // Waits for each answer before asking again, so a stuck adb cannot pile up.
+    (function repeat() {
+      link(() => setTimeout(repeat, 3_000));
+    })();
     if (process.argv.includes('--open') && process.platform === 'win32') {
       execFile('rundll32.exe', ['url.dll,FileProtocolHandler', page], {windowsHide: true}, error => {
         if (error) console.log(`Open ${page} in your browser.`);
